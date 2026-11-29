@@ -24,10 +24,10 @@ echo "== rebuild HTML explorers =="
 echo "== optional notes =="
 "$PY" scripts/artist_presence/report_batch.py || true
 
-echo "== static site/ for hosting =="
+echo "== static docs/ for GitHub Pages =="
 "$PY" scripts/artist_presence/publish_site.py
 
 echo "ALL_DONE"
 echo "Open: reports/ArtistPresenceExplorer.html"
 echo "Open: reports/ArtistPresenceNetwork.html"
-echo "Host: deploy the site/ folder (see README)"
+echo "Host: GitHub Pages from /docs (see README)"

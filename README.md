@@ -63,23 +63,18 @@ Full end-to-end (smoke + generate + rebuild): `scripts/artist_presence/run_all.s
 
 ## Host a public link (free)
 
-The repo is **private** by default. GitHub Pages on a private repo needs a paid plan for a public URL, so use a free static host on the `site/` folder:
+Rebuild the static tree anytime:
 
 ```bash
 python3 scripts/artist_presence/publish_site.py
 ```
 
-Then deploy **`site/`** (not the whole repo) with any of:
+That writes **`docs/`** (GitHub Pages only allows `/` or `/docs` for branch deploys).
 
-| Host | How |
-|---|---|
-| [Cloudflare Pages](https://pages.cloudflare.com/) | Connect repo or direct upload · build command empty · output directory `site` |
-| [Netlify](https://www.netlify.com/) | Drag-and-drop `site/` or connect repo · publish directory `site` |
-| [surge.sh](https://surge.sh/) | `npx --yes surge site` |
+**GitHub Pages (public repo):** Settings → Pages → Deploy from branch → `main` / **`/docs`**.  
+Hub: `https://adamscohn2646.github.io/artist-presence-index/`
 
-When you make the GitHub repo **public**, you can also enable **GitHub Pages** from the `site/` folder (Settings → Pages → Deploy from branch → `/site`) or keep Cloudflare/Netlify.
-
-Hub URL will look like: `https://<your-host>/` → links to Explorer and Network.
+Alternatives: Cloudflare/Netlify publish directory `docs`, or `npx --yes surge docs`.
 
 ## Privacy
 

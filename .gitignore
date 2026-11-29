@@ -33,6 +33,4 @@ exports/Verification/
 research/**/refs/
 research/**/*_refs/
 
-# Generated site publish folder (rebuilt by script; do not hand-edit)
-# Keep tracked after first publish_site run — comment out if you prefer regenerating only:
-# site/
+# docs/ is the GitHub Pages publish tree (rebuilt by publish_site.py; keep tracked)

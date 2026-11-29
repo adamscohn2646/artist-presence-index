@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Build a static site/ folder for free hosting (Cloudflare Pages, Netlify, surge).
+"""Build a static docs/ folder for GitHub Pages (and Cloudflare/Netlify/surge).
 
 Copies reports + the export trees referenced by the HTML (relative paths preserved).
+GitHub Pages branch deploys only support / or /docs — we use docs/.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import project_path
 
 ROOT = project_path()
-SITE = ROOT / "site"
+SITE = ROOT / "docs"
 REPORTS = [
     "ArtistPresenceExplorer.html",
     "ArtistPresenceNetwork.html",
@@ -94,8 +95,8 @@ def main() -> None:
     }
     print(json.dumps(manifest, indent=2))
     print("Built", SITE)
-    print("Deploy: Cloudflare Pages / Netlify → publish directory `site`")
-    print("Or: npx --yes surge site")
+    print("GitHub Pages: Settings → Pages → Branch main → /docs")
+    print("Or: Cloudflare/Netlify publish directory `docs` · npx --yes surge docs")
 
 
 if __name__ == "__main__":

@@ -79,7 +79,7 @@ Install from `requirements.txt`. CLIP / LPIPS weights download from their upstre
 | `exports/ArtistPresenceIndex/pairwise_network.json` | Network matrices |
 | `reports/ArtistPresenceExplorer.html` | Rankings / heatmaps / filters |
 | `reports/ArtistPresenceNetwork.html` | Three-metric style network |
-| `site/` | Static publish tree (Explorer + Network + images) |
+| `docs/` | Static publish tree for GitHub Pages (Explorer + Network + images) |
 
 ## Privacy / public readiness
 
