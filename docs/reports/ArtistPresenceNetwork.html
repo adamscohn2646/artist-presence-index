@@ -165,6 +165,9 @@
       <span id="style-chips"></span>
       <button type="button" id="styles-all">All</button>
       <button type="button" id="styles-none">None</button>
+      <span class="label" style="margin-left:10px">Layout:</span>
+      <button type="button" class="chip on" id="layout-force" data-layout="force">Force (readable)</button>
+      <button type="button" class="chip off" id="layout-mds" data-layout="mds">MDS (true distance)</button>
     </div>
 
     <h2 id="net-title">Networks</h2>
@@ -236,6 +239,7 @@ const styleOn = Object.fromEntries(DATA.styles.map(s => [s.short, s.short === "S
 let selectedNodeId = null;
 let selectedEdge = null; // {i,j, metric}
 let sortMetric = "clip";
+let layoutMode = "force"; // "force" | "mds"
 let current = null;
 const graphHandles = {}; // metric -> {link, node, highlight}
 
@@ -372,6 +376,75 @@ function applySelection() {
   });
 }
 
+/** Classical MDS → 2D points from a symmetric distance matrix. */
+function classicalMds(matrix) {
+  const n = matrix.length;
+  if (n < 2) return [{ x: 0, y: 0 }];
+  const D2 = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => {
+      const d = matrix[i][j];
+      return d * d;
+    })
+  );
+  // B = -0.5 * J * D² * J
+  const rowMean = D2.map(row => row.reduce((a, b) => a + b, 0) / n);
+  const colMean = Array.from({ length: n }, (_, j) =>
+    D2.reduce((a, row) => a + row[j], 0) / n
+  );
+  const grand = rowMean.reduce((a, b) => a + b, 0) / n;
+  const B = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => -0.5 * (D2[i][j] - rowMean[i] - colMean[j] + grand))
+  );
+
+  // Power iteration for top-2 eigenpairs of symmetric B
+  function topEigen(exclude) {
+    let v = Array.from({ length: n }, () => Math.random() - 0.5);
+    for (let iter = 0; iter < 80; iter++) {
+      if (exclude) {
+        const dot = v.reduce((s, x, i) => s + x * exclude.v[i], 0);
+        v = v.map((x, i) => x - dot * exclude.v[i]);
+      }
+      const Av = Array.from({ length: n }, (_, i) =>
+        B[i].reduce((s, bij, j) => s + bij * v[j], 0)
+      );
+      const norm = Math.sqrt(Av.reduce((s, x) => s + x * x, 0)) || 1;
+      v = Av.map(x => x / norm);
+    }
+    const Av = Array.from({ length: n }, (_, i) =>
+      B[i].reduce((s, bij, j) => s + bij * v[j], 0)
+    );
+    const lambda = v.reduce((s, x, i) => s + x * Av[i], 0);
+    return { v, lambda };
+  }
+
+  const e1 = topEigen(null);
+  const e2 = topEigen(e1);
+  const s1 = e1.lambda > 1e-9 ? Math.sqrt(e1.lambda) : 0;
+  const s2 = e2.lambda > 1e-9 ? Math.sqrt(e2.lambda) : 0;
+  return Array.from({ length: n }, (_, i) => ({
+    x: e1.v[i] * s1,
+    y: e2.v[i] * s2,
+  }));
+}
+
+function fitMdsToSvg(pts, width, height, pad) {
+  const xs = pts.map(p => p.x);
+  const ys = pts.map(p => p.y);
+  let minX = Math.min(...xs), maxX = Math.max(...xs);
+  let minY = Math.min(...ys), maxY = Math.max(...ys);
+  if (maxX - minX < 1e-9) { minX -= 1; maxX += 1; }
+  if (maxY - minY < 1e-9) { minY -= 1; maxY += 1; }
+  const sx = (width - 2 * pad) / (maxX - minX);
+  const sy = (height - 2 * pad) / (maxY - minY);
+  const s = Math.min(sx, sy);
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  return pts.map(p => ({
+    x: width / 2 + (p.x - cx) * s,
+    y: height / 2 + (p.y - cy) * s,
+  }));
+}
+
 function drawOneNetwork(svgId, metricKey, view) {
   const svgEl = document.getElementById(svgId);
   const svg = d3.select(svgEl);
@@ -395,12 +468,29 @@ function drawOneNetwork(svgId, metricKey, view) {
   const opacity = d3.scaleLinear().domain([dMin, dMax]).range([0.75, 0.1]);
   const linkDist = d3.scaleLinear().domain([dMin, dMax]).range([36, Math.min(width, height) * 0.4]);
 
+  const useMds = layoutMode === "mds";
+  if (useMds) {
+    const fitted = fitMdsToSvg(classicalMds(matrix), width, height, 36);
+    fitted.forEach((p, i) => {
+      nodes[i].x = p.x;
+      nodes[i].y = p.y;
+      nodes[i].fx = p.x;
+      nodes[i].fy = p.y;
+    });
+  }
+
   const g = svg.append("g");
-  const sim = d3.forceSimulation(nodes)
-    .force("link", d3.forceLink(links).id(d => d.id).distance(d => linkDist(d.dist)).strength(0.7))
-    .force("charge", d3.forceManyBody().strength(-220))
-    .force("center", d3.forceCenter(width / 2, height / 2))
-    .force("collide", d3.forceCollide(26));
+  const sim = d3.forceSimulation(nodes);
+  if (useMds) {
+    sim.force("charge", null).force("center", null).force("collide", null).force("link", null);
+    sim.stop();
+  } else {
+    sim
+      .force("link", d3.forceLink(links).id(d => d.id).distance(d => linkDist(d.dist)).strength(0.7))
+      .force("charge", d3.forceManyBody().strength(-220))
+      .force("center", d3.forceCenter(width / 2, height / 2))
+      .force("collide", d3.forceCollide(26));
+  }
 
   const link = g.append("g").selectAll("line")
     .data(links).join("line")
@@ -421,9 +511,20 @@ function drawOneNetwork(svgId, metricKey, view) {
     .data(nodes).join("g")
     .attr("class", d => d.baseline ? "node baseline" : "node")
     .call(d3.drag()
-      .on("start", (event, d) => { if (!event.active) sim.alphaTarget(0.25).restart(); d.fx = d.x; d.fy = d.y; })
-      .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
-      .on("end", (event, d) => { if (!event.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }))
+      .on("start", (event, d) => {
+        if (useMds) return;
+        if (!event.active) sim.alphaTarget(0.25).restart();
+        d.fx = d.x; d.fy = d.y;
+      })
+      .on("drag", (event, d) => {
+        if (useMds) return;
+        d.fx = event.x; d.fy = event.y;
+      })
+      .on("end", (event, d) => {
+        if (useMds) return;
+        if (!event.active) sim.alphaTarget(0);
+        d.fx = null; d.fy = null;
+      }))
     .on("click", (event, d) => {
       event.stopPropagation();
       selectedNodeId = d.id;
@@ -440,12 +541,27 @@ function drawOneNetwork(svgId, metricKey, view) {
     .attr("x", 11).attr("y", 3)
     .text(d => d.id === "Baseline" ? "Baseline" : d.id.split(" ").pop());
 
-  sim.on("tick", () => {
+  function paint() {
+    // Resolve link endpoints whether force mutated source/target into objects or left ids
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
     link
-      .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
-      .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+      .attr("x1", d => (typeof d.source === "object" ? d.source.x : byId[d.source].x))
+      .attr("y1", d => (typeof d.source === "object" ? d.source.y : byId[d.source].y))
+      .attr("x2", d => (typeof d.target === "object" ? d.target.x : byId[d.target].x))
+      .attr("y2", d => (typeof d.target === "object" ? d.target.y : byId[d.target].y));
     node.attr("transform", d => `translate(${d.x},${d.y})`);
-  });
+  }
+
+  if (useMds) {
+    // Wire link source/target to node objects for consistent paint
+    links.forEach(l => {
+      l.source = nodes[l.i];
+      l.target = nodes[l.j];
+    });
+    paint();
+  } else {
+    sim.on("tick", paint);
+  }
 
   svg.on("click", () => {
     selectedNodeId = null;
@@ -591,8 +707,22 @@ function drawContrib(view) {
     .text(`Filled = structure corr · Outline = magnitude share (vs ${sortMetric})`);
 }
 
-function redraw() {
+function layoutHintSuffix() {
+  return layoutMode === "mds"
+    ? " Layout: MDS — Euclidean placement approximates metric distances."
+    : " Layout: Force — springs + charge (readable clusters; not a true map).";
+}
+
+function syncLayoutChips() {
+  document.getElementById("layout-force").className = `chip ${layoutMode === "force" ? "on" : "off"}`;
+  document.getElementById("layout-mds").className = `chip ${layoutMode === "mds" ? "on" : "off"}`;
+}
+
+function redraw(opts = {}) {
+  const keepSelection = !!opts.keepSelection;
+  const keepDetail = keepSelection && (selectedNodeId || selectedEdge);
   renderStyleChips();
+  syncLayoutChips();
   Object.keys(graphHandles).forEach(k => delete graphHandles[k]);
   const view = currentView();
   current = view;
@@ -608,17 +738,25 @@ function redraw() {
   }
   if (view.mode === "single") {
     title.textContent = `Networks · ${view.styles[0].short}`;
-    hint.textContent = `${view.styles[0].full}. Three metrics side by side · one shared node selection.`;
+    hint.textContent = `${view.styles[0].full}. Three metrics side by side · one shared node selection.` + layoutHintSuffix();
   } else {
     title.textContent = `Networks · average of ${view.styles.length} Styles`;
-    hint.textContent = `Mean pairwise distances across: ${view.styles.map(s => s.short).join(", ")}.`;
+    hint.textContent = `Mean pairwise distances across: ${view.styles.map(s => s.short).join(", ")}.` + layoutHintSuffix();
   }
-  selectedNodeId = null;
-  selectedEdge = null;
+  if (!keepSelection) {
+    selectedNodeId = null;
+    selectedEdge = null;
+  }
   METRICS.forEach(m => drawOneNetwork(`network-${m.key}`, m.key, view));
   applySelection();
   drawContrib(view);
-  document.getElementById("detail").innerHTML = '<div class="empty">Click a node or edge.</div>';
+  if (!keepDetail) {
+    document.getElementById("detail").innerHTML = '<div class="empty">Click a node or edge.</div>';
+  } else if (selectedNodeId) {
+    showNode(view, selectedNodeId);
+  } else if (selectedEdge) {
+    showEdge(view, selectedEdge.i, selectedEdge.j);
+  }
 }
 
 document.getElementById("styles-all").onclick = () => {
@@ -629,7 +767,15 @@ document.getElementById("styles-none").onclick = () => {
   DATA.styles.forEach(s => { styleOn[s.short] = false; });
   redraw();
 };
-window.addEventListener("resize", () => redraw());
+document.getElementById("layout-force").onclick = () => {
+  layoutMode = "force";
+  redraw({ keepSelection: true });
+};
+document.getElementById("layout-mds").onclick = () => {
+  layoutMode = "mds";
+  redraw({ keepSelection: true });
+};
+window.addEventListener("resize", () => redraw({ keepSelection: true }));
 redraw();
 </script>
 </body>
