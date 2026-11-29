@@ -169,6 +169,12 @@
       <button type="button" class="chip on" id="layout-force" data-layout="force">Force (readable)</button>
       <button type="button" class="chip off" id="layout-mds" data-layout="mds">MDS (true distance)</button>
     </div>
+    <div class="controls" style="margin-top:8px">
+      <span class="label">Artists:</span>
+      <span id="artist-chips"></span>
+      <button type="button" id="artists-all">All</button>
+      <button type="button" id="artists-none">None</button>
+    </div>
 
     <h2 id="net-title">Networks</h2>
     <p class="hint" id="net-hint">Three distance graphs at once. Click one node (shared selection). Closer = more similar. Baseline is ringed.</p>
@@ -236,6 +242,8 @@ const NODE_COLOR = {
 
 const nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
 const styleOn = Object.fromEntries(DATA.styles.map(s => [s.short, s.short === "SF color" || s.short === "Pulp" || s.short === "Dragon"]));
+// Baseline always included; artists default on
+const artistOn = Object.fromEntries(DATA.artists.map(a => [a, true]));
 let selectedNodeId = null;
 let selectedEdge = null; // {i,j, metric}
 let sortMetric = "clip";
@@ -251,6 +259,26 @@ const METRICS = [
 
 function activeStyles() {
   return DATA.styles.filter(s => styleOn[s.short]);
+}
+
+function activeNodeIndices() {
+  // Keep Baseline + toggled-on artists, preserving DATA.nodes order
+  return DATA.nodes
+    .map((id, i) => ({ id, i }))
+    .filter(({ id }) => id === "Baseline" || artistOn[id])
+    .map(({ i }) => i);
+}
+
+function submatrix(mat, idxs) {
+  return idxs.map(i => idxs.map(j => mat[i][j]));
+}
+
+function subselectMats(mats, idxs) {
+  return {
+    clip: submatrix(mats.clip, idxs),
+    lpips: submatrix(mats.lpips, idxs),
+    mad: submatrix(mats.mad, idxs),
+  };
 }
 
 function upperVals(mat) {
@@ -314,26 +342,29 @@ function formatTriple(t) {
 function currentView() {
   const styles = activeStyles();
   if (!styles.length) return null;
-  const mats = matricesFor(styles);
-  const nodes = DATA.nodes;
+  const idxs = activeNodeIndices();
+  if (idxs.length < 2) return null;
+  const fullMats = matricesFor(styles);
+  const mats = subselectMats(fullMats, idxs);
+  const nodes = idxs.map(i => DATA.nodes[i]);
   // Per-style image sets so sidebar can show pairs even when averaging
   const galleries = styles.map(s => ({
     short: s.short,
     full: s.full,
-    images: s.images,
-    metrics: s.metrics,
+    images: idxs.map(i => s.images[i]),
+    metrics: subselectMats(s.metrics, idxs),
   }));
   let contrib = null;
   if (styles.length > 1) {
     const matrix = mats[sortMetric];
     const avgU = upperVals(matrix);
     const mags = styles.map(s => {
-      const u = upperVals(s.metrics[sortMetric]);
+      const u = upperVals(submatrix(s.metrics[sortMetric], idxs));
       return u.reduce((a, b) => a + b, 0) / u.length;
     });
     const magSum = mags.reduce((a, b) => a + b, 0) || 1;
     contrib = styles.map((s, i) => {
-      const u = upperVals(s.metrics[sortMetric]);
+      const u = upperVals(submatrix(s.metrics[sortMetric], idxs));
       return {
         short: s.short,
         full: s.full,
@@ -344,7 +375,7 @@ function currentView() {
     }).sort((a, b) => b.structure - a.structure);
   }
   return {
-    styles, mats, nodes, galleries, contrib,
+    styles, mats, nodes, galleries, contrib, idxs,
     mode: styles.length === 1 ? "single" : "average",
   };
 }
@@ -359,6 +390,25 @@ function renderStyleChips() {
     btn.onclick = () => {
       styleOn[btn.dataset.style] = !styleOn[btn.dataset.style];
       redraw();
+    };
+  });
+}
+
+function renderArtistChips() {
+  const host = document.getElementById("artist-chips");
+  host.innerHTML = DATA.artists.map(a => {
+    const on = artistOn[a];
+    const label = a === "Baseline" ? a : a.split(" ").pop();
+    return `<button type="button" class="chip ${on ? "on" : "off"}" data-artist="${a}" title="${a}">${label}</button>`;
+  }).join("");
+  host.querySelectorAll("[data-artist]").forEach(btn => {
+    btn.onclick = () => {
+      artistOn[btn.dataset.artist] = !artistOn[btn.dataset.artist];
+      if (selectedNodeId && selectedNodeId !== "Baseline" && !artistOn[selectedNodeId]) {
+        selectedNodeId = null;
+        selectedEdge = null;
+      }
+      redraw({ keepSelection: true });
     };
   });
 }
@@ -722,6 +772,7 @@ function redraw(opts = {}) {
   const keepSelection = !!opts.keepSelection;
   const keepDetail = keepSelection && (selectedNodeId || selectedEdge);
   renderStyleChips();
+  renderArtistChips();
   syncLayoutChips();
   Object.keys(graphHandles).forEach(k => delete graphHandles[k]);
   const view = currentView();
@@ -730,11 +781,21 @@ function redraw(opts = {}) {
   const hint = document.getElementById("net-hint");
   if (!view) {
     title.textContent = "Networks";
-    hint.textContent = "Select at least one Style.";
+    hint.textContent = activeStyles().length
+      ? "Select at least two nodes (Baseline + artists)."
+      : "Select at least one Style.";
     METRICS.forEach(m => d3.select(`#network-${m.key}`).selectAll("*").remove());
     document.getElementById("contrib-wrap").hidden = true;
-    document.getElementById("detail").innerHTML = '<div class="empty">Select styles.</div>';
+    document.getElementById("detail").innerHTML = '<div class="empty">Select styles and artists.</div>';
     return;
+  }
+  // Drop selection if it references a filtered-out artist
+  if (selectedNodeId && !view.nodes.includes(selectedNodeId)) {
+    selectedNodeId = null;
+    selectedEdge = null;
+  }
+  if (selectedEdge && (selectedEdge.i >= view.nodes.length || selectedEdge.j >= view.nodes.length)) {
+    selectedEdge = null;
   }
   if (view.mode === "single") {
     title.textContent = `Networks · ${view.styles[0].short}`;
@@ -765,6 +826,16 @@ document.getElementById("styles-all").onclick = () => {
 };
 document.getElementById("styles-none").onclick = () => {
   DATA.styles.forEach(s => { styleOn[s.short] = false; });
+  redraw();
+};
+document.getElementById("artists-all").onclick = () => {
+  DATA.artists.forEach(a => { artistOn[a] = true; });
+  redraw({ keepSelection: true });
+};
+document.getElementById("artists-none").onclick = () => {
+  DATA.artists.forEach(a => { artistOn[a] = false; });
+  selectedNodeId = null;
+  selectedEdge = null;
   redraw();
 };
 document.getElementById("layout-force").onclick = () => {
