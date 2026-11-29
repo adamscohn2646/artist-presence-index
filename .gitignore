@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local secrets / machine dumps
+*.pem
+*.key
+credentials.json
+
+# Archived failed/alternate runs (contain absolute local paths in manifests)
+exports/ArtistPresenceIndex/_archive_*/
+
+# Unrelated early experiments (not part of locked Artist Presence Index)
+exports/ElmoreExperiment*/
+exports/LarryElmoreTest_*/
+exports/ParkinsonExperiment*/
+exports/ParkinsonExperiment_*/
+exports/SingleSeed_ArtistTest/
+exports/Verification/
+
+# Optional local-only research assets (reference photos may be copyrighted)
+research/**/refs/
+research/**/*_refs/
+
+# Generated site publish folder (rebuilt by script; do not hand-edit)
+# Keep tracked after first publish_site run — comment out if you prefer regenerating only:
+# site/

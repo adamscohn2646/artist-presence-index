@@ -1,0 +1,30 @@
+{
+  "prompt": "Fantasy Illustration",
+  "output": "exports/ArtistPresenceIndex/fantasy_illustration/_smoke_http.png",
+  "status": "generated",
+  "elapsed_sec": 18.257,
+  "backend": "http",
+  "request_keys": [
+    "batch_count",
+    "batch_size",
+    "guidance_scale",
+    "height",
+    "hires_fix",
+    "loras",
+    "model",
+    "negative_prompt",
+    "prompt",
+    "resolution_dependent_shift",
+    "sampler",
+    "seed",
+    "seed_mode",
+    "sharpness",
+    "shift",
+    "steps",
+    "tiled_decoding",
+    "tiled_diffusion",
+    "width"
+  ],
+  "mirrored_from_options": true,
+  "options_model": "krea_2_turbo_i8x.ckpt"
+}

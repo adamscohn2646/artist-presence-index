@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Artist Presence — Style Network</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #2a3140;
+    --text: #e8eaed;
+    --muted: #9aa3b2;
+    --accent: #e07a3a;
+    --select: #f0c14b;
+    --baseline: #9aa3b2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(15,17,21,.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  header p { margin: 0; color: var(--muted); font-size: 12px; }
+  header a { color: var(--accent); }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    min-height: calc(100vh - 70px);
+  }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { border-left: 0 !important; border-top: 1px solid var(--border); }
+  }
+  main { padding: 14px 18px 40px; }
+  aside {
+    border-left: 1px solid var(--border);
+    background: var(--panel);
+    padding: 14px;
+    position: sticky; top: 70px;
+    height: calc(100vh - 70px);
+    overflow: auto;
+  }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    margin: 0 0 12px; padding: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .controls .label { color: var(--muted); font-size: 11px; margin-right: 4px; }
+  button, .chip {
+    background: #222833; color: var(--text); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+  }
+  button:hover, .chip:hover { border-color: #4a5568; }
+  .chip.on { color: #0b0d11; background: var(--select); border-color: var(--select); }
+  .chip.off { opacity: 0.55; text-decoration: line-through; }
+  select {
+    background: #222833; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px;
+  }
+  h2 { font-size: 15px; margin: 18px 0 8px; font-weight: 600; }
+  .hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+  }
+  .net-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 1100px) {
+    .net-grid { grid-template-columns: 1fr 1fr 1fr; }
+  }
+  .net-card h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+  .net-card .sub { color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+  .net-card {
+    cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .net-card.active {
+    border-color: var(--select);
+    box-shadow: 0 0 0 1px var(--select);
+  }
+  .net-card.active h3 { color: var(--select); }
+  .net-card svg.network {
+    width: 100%;
+    height: 340px;
+    display: block;
+    background: #12151c;
+    border-radius: 6px;
+  }
+  .node.selected circle { stroke: var(--select); stroke-width: 3px; }
+  #contrib {
+    width: 100%;
+    height: 260px;
+    display: block;
+  }
+  .node circle { stroke: #0b0d11; stroke-width: 1.5px; cursor: pointer; }
+  .node.baseline circle { stroke: var(--select); stroke-width: 2px; }
+  .node text { fill: var(--text); font-size: 11px; pointer-events: none; }
+  .link { stroke: #5a6a84; stroke-opacity: 0.45; }
+  .link.highlight { stroke: var(--select); stroke-opacity: 0.9; }
+  .pair {
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    margin-bottom: 12px; background: #12151c;
+  }
+  .pair header {
+    position: static; background: #1b2030; border: 0;
+    border-bottom: 1px solid var(--border); padding: 8px 10px;
+  }
+  .pair header strong { display: block; font-size: 12px; }
+  .pair header span { color: var(--muted); font-size: 11px; }
+  .pair .imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+  .pair figure { margin: 0; background: #0b0d11; }
+  .pair img { width: 100%; height: auto; display: block; background: #000; }
+  .pair figcaption { padding: 4px 6px; font-size: 10px; color: var(--muted); border-top: 1px solid var(--border); }
+  .empty { color: var(--muted); font-size: 12px; padding: 16px 8px; text-align: center; }
+
+  .metrics {
+    display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;
+  }
+  .metric-pill {
+    font-size: 10px; padding: 2px 7px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--muted); background: #12151c;
+  }
+  .metric-pill strong { color: var(--text); font-weight: 600; }
+  .metric-pill.sort-key {
+    border-color: var(--select); color: var(--select);
+  }
+  .metric-pill.sort-key strong { color: var(--select); }
+  .pair header span { display: block; }
+  .nb-list { margin: 0; padding: 0; list-style: none; }
+  .nb-list > li { margin: 0 0 10px; }
+  .meta { color: var(--muted); font-size: 11px; margin-top: 8px; }
+  .axis text { fill: var(--muted); font-size: 10px; }
+  .axis line, .axis path { stroke: var(--border); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Artist Presence — Style Network</h1>
+  <p>
+    Pairwise image distance among Baseline + artists (not vs-baseline ranking).
+    Clusters = similar renders. ·
+    <a href="ArtistPresenceExplorer.html">Back to Explorer</a>
+  </p>
+</header>
+<div class="layout">
+  <main>
+    <div class="controls">
+      <span class="label">Styles:</span>
+      <span id="style-chips"></span>
+      <button type="button" id="styles-all">All</button>
+      <button type="button" id="styles-none">None</button>
+    </div>
+
+    <h2 id="net-title">Networks</h2>
+    <p class="hint" id="net-hint">Three distance graphs at once. Click one node (shared selection). Closer = more similar. Baseline is ringed.</p>
+    <div class="net-grid" id="net-grid">
+      <div class="card net-card">
+        <h3>CLIP distance</h3>
+        <div class="sub">semantic / concept</div>
+        <svg class="network" id="network-clip" data-metric="clip"></svg>
+      </div>
+      <div class="card net-card">
+        <h3>LPIPS</h3>
+        <div class="sub">perceptual look</div>
+        <svg class="network" id="network-lpips" data-metric="lpips"></svg>
+      </div>
+      <div class="card net-card">
+        <h3>MAD</h3>
+        <div class="sub">pixel paint</div>
+        <svg class="network" id="network-mad" data-metric="mad"></svg>
+      </div>
+    </div>
+
+    <div id="contrib-wrap" hidden>
+      <h2>Style contribution to this average</h2>
+      <p class="hint">
+        Structure = correlation of that Style’s distance matrix with the average (how much it shapes the clusters).
+        Magnitude = that Style’s share of total mean pairwise distance (how much it stretches the graph).
+      </p>
+      <div class="card"><svg id="contrib"></svg></div>
+    </div>
+  </main>
+  <aside>
+    <div id="detail" class="empty">Select styles, then click a node or edge.</div>
+  </aside>
+</div>
+<script>
+const DATA = {"nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"artists":["Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"styles":[{"slug":"science_fiction_illustration","short":"SF color","full":"Science Fiction Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/TurboArtistTest/02_baselineA__ScienceFictionIllustration.jpg","../exports/TurboArtistTest/01_LarryElmore__name_on.jpg","../exports/TurboArtistTest/03_KeithParkinson__name_on.jpg","../exports/TurboArtistTest/04_JeffEasley__name_on.jpg","../exports/TurboArtistTest/06_ClydeCaldwell__name_on.jpg","../exports/TurboArtistTest/07_DavidDeitrick__name_on.jpg","../exports/TurboArtistTest/08_ChrisFoss__name_on.jpg","../exports/TurboArtistTest/09_DavidTrampier__name_on.jpg","../exports/TurboArtistTest/10_FrankFrazetta__name_on.jpg"],"metrics":{"clip":[[0.0,0.26242,0.082149,0.075669,0.13143,0.218933,0.105858,0.170431,0.169243],[0.26242,0.0,0.269087,0.248656,0.259745,0.182369,0.283067,0.179143,0.324865],[0.082149,0.269087,0.0,0.091086,0.102589,0.236446,0.101856,0.183537,0.120453],[0.075669,0.248656,0.091086,0.0,0.120152,0.19289,0.057879,0.151572,0.136352],[0.13143,0.259745,0.102589,0.120152,0.0,0.275973,0.065584,0.202347,0.120879],[0.218933,0.182369,0.236446,0.19289,0.275973,0.0,0.24874,0.087541,0.335147],[0.105858,0.283067,0.101856,0.057879,0.065584,0.24874,0.0,0.20113,0.130428],[0.170431,0.179143,0.183537,0.151572,0.202347,0.087541,0.20113,0.0,0.271731],[0.169243,0.324865,0.120453,0.136352,0.120879,0.335147,0.130428,0.271731,0.0]],"lpips":[[0.0,0.526773,0.443626,0.478631,0.514857,0.487537,0.505416,0.472874,0.531517],[0.526773,0.0,0.501048,0.50278,0.533812,0.423448,0.495655,0.450478,0.539443],[0.443626,0.501048,0.0,0.418507,0.45071,0.452118,0.457033,0.442694,0.494588],[0.478631,0.50278,0.418507,0.0,0.402139,0.47387,0.346875,0.499795,0.528355],[0.514857,0.533812,0.45071,0.402139,0.0,0.513461,0.424581,0.526313,0.522513],[0.487537,0.423448,0.452118,0.47387,0.513461,0.0,0.511179,0.268579,0.532011],[0.505416,0.495655,0.457033,0.346875,0.424581,0.511179,0.0,0.526046,0.541574],[0.472874,0.450478,0.442694,0.499795,0.526313,0.268579,0.526046,0.0,0.532533],[0.531517,0.539443,0.494588,0.528355,0.522513,0.532011,0.541574,0.532533,0.0]],"mad":[[0.0,0.249676,0.194585,0.208308,0.242174,0.21173,0.25251,0.207296,0.211287],[0.249676,0.0,0.245111,0.219199,0.232503,0.225172,0.230475,0.261959,0.236129],[0.194585,0.245111,0.0,0.193068,0.227454,0.213342,0.250558,0.224766,0.222186],[0.208308,0.219199,0.193068,0.0,0.182809,0.23175,0.197198,0.25715,0.225186],[0.242174,0.232503,0.227454,0.182809,0.0,0.27127,0.18413,0.286462,0.225763],[0.21173,0.225172,0.213342,0.23175,0.27127,0.0,0.276597,0.158014,0.250186],[0.25251,0.230475,0.250558,0.197198,0.18413,0.276597,0.0,0.300988,0.240253],[0.207296,0.261959,0.224766,0.25715,0.286462,0.158014,0.300988,0.0,0.259092],[0.211287,0.236129,0.222186,0.225186,0.225763,0.250186,0.240253,0.259092,0.0]]}},{"slug":"fantasy_illustration","short":"Fantasy","full":"Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/fantasy_illustration/00_baseline__FantasyIllustration.png","../exports/ArtistPresenceIndex/fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.093196,0.24453,0.269892,0.317115,0.246809,0.227075,0.178755,0.333205],[0.093196,0.0,0.28482,0.310749,0.32828,0.261336,0.278829,0.233201,0.362825],[0.24453,0.28482,0.0,0.076479,0.21278,0.099841,0.166615,0.190387,0.193138],[0.269892,0.310749,0.076479,0.0,0.184613,0.110769,0.143974,0.175622,0.135379],[0.317115,0.32828,0.21278,0.184613,0.0,0.203896,0.103847,0.185227,0.170485],[0.246809,0.261336,0.099841,0.110769,0.203896,0.0,0.181144,0.161149,0.17215],[0.227075,0.278829,0.166615,0.143974,0.103847,0.181144,0.0,0.123681,0.147073],[0.178755,0.233201,0.190387,0.175622,0.185227,0.161149,0.123681,0.0,0.203111],[0.333205,0.362825,0.193138,0.135379,0.170485,0.17215,0.147073,0.203111,0.0]],"lpips":[[0.0,0.382194,0.434414,0.445863,0.479636,0.475171,0.486793,0.425402,0.5187],[0.382194,0.0,0.505283,0.506628,0.491754,0.5135,0.50513,0.441995,0.538855],[0.434414,0.505283,0.0,0.370661,0.484863,0.371018,0.503168,0.471541,0.518489],[0.445863,0.506628,0.370661,0.0,0.444915,0.382297,0.490335,0.479382,0.492901],[0.479636,0.491754,0.484863,0.444915,0.0,0.478074,0.442377,0.475408,0.485003],[0.475171,0.5135,0.371018,0.382297,0.478074,0.0,0.542787,0.495899,0.500145],[0.486793,0.50513,0.503168,0.490335,0.442377,0.542787,0.0,0.488665,0.51126],[0.425402,0.441995,0.471541,0.479382,0.475408,0.495899,0.488665,0.0,0.528384],[0.5187,0.538855,0.518489,0.492901,0.485003,0.500145,0.51126,0.528384,0.0]],"mad":[[0.0,0.196895,0.224205,0.21872,0.260792,0.245166,0.261913,0.221195,0.272255],[0.196895,0.0,0.218546,0.227104,0.235933,0.249917,0.245868,0.213652,0.250779],[0.224205,0.218546,0.0,0.167947,0.225357,0.188272,0.238452,0.223082,0.239861],[0.21872,0.227104,0.167947,0.0,0.211115,0.19727,0.228676,0.219776,0.225424],[0.260792,0.235933,0.225357,0.211115,0.0,0.240248,0.169201,0.199992,0.187592],[0.245166,0.249917,0.188272,0.19727,0.240248,0.0,0.269708,0.246923,0.232321],[0.261913,0.245868,0.238452,0.228676,0.169201,0.269708,0.0,0.197686,0.216991],[0.221195,0.213652,0.223082,0.219776,0.199992,0.246923,0.197686,0.0,0.227676],[0.272255,0.250779,0.239861,0.225424,0.187592,0.232321,0.216991,0.227676,0.0]]}},{"slug":"fantasy_illustration_bw_line_art","short":"Fantasy B&W","full":"Fantasy Illustration, Black and White line art","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/fantasy_illustration_bw_line_art/00_baseline__FantasyIllustrationBlackandWhitelineart.png","../exports/ArtistPresenceIndex/fantasy_illustration_bw_line_art/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration_bw_line_art/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration_bw_line_art/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration_bw_line_art/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration_bw_line_art/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration_bw_line_art/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration_bw_line_art/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/fantasy_illustration_bw_line_art/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.232903,0.190243,0.184035,0.438376,0.241243,0.24958,0.220354,0.302532],[0.232903,0.0,0.237399,0.23302,0.405246,0.32089,0.334909,0.310758,0.303739],[0.190243,0.237399,0.0,0.337102,0.482926,0.296787,0.365519,0.278264,0.352768],[0.184035,0.23302,0.337102,0.0,0.332316,0.222326,0.214755,0.232698,0.26668],[0.438376,0.405246,0.482926,0.332316,0.0,0.326884,0.1997,0.307754,0.237687],[0.241243,0.32089,0.296787,0.222326,0.326884,0.0,0.198907,0.076943,0.175127],[0.24958,0.334909,0.365519,0.214755,0.1997,0.198907,0.0,0.163969,0.099031],[0.220354,0.310758,0.278264,0.232698,0.307754,0.076943,0.163969,0.0,0.149719],[0.302532,0.303739,0.352768,0.26668,0.237687,0.175127,0.099031,0.149719,0.0]],"lpips":[[0.0,0.444455,0.570574,0.447026,0.493603,0.520437,0.479507,0.530626,0.541951],[0.444455,0.0,0.543927,0.493145,0.514222,0.51585,0.535388,0.53112,0.528611],[0.570574,0.543927,0.0,0.528851,0.544594,0.367826,0.537929,0.328512,0.51874],[0.447026,0.493145,0.528851,0.0,0.438306,0.503564,0.452037,0.495783,0.555504],[0.493603,0.514222,0.544594,0.438306,0.0,0.515551,0.482611,0.511045,0.518018],[0.520437,0.51585,0.367826,0.503564,0.515551,0.0,0.497417,0.231757,0.446532],[0.479507,0.535388,0.537929,0.452037,0.482611,0.497417,0.0,0.496982,0.444102],[0.530626,0.53112,0.328512,0.495783,0.511045,0.231757,0.496982,0.0,0.461443],[0.541951,0.528611,0.51874,0.555504,0.518018,0.446532,0.444102,0.461443,0.0]],"mad":[[0.0,0.2053,0.252994,0.242708,0.251462,0.271093,0.260772,0.25109,0.271327],[0.2053,0.0,0.211346,0.224745,0.243881,0.250362,0.241009,0.230246,0.238812],[0.252994,0.211346,0.0,0.226652,0.224915,0.179147,0.182231,0.15967,0.175115],[0.242708,0.224745,0.226652,0.0,0.234271,0.249802,0.247079,0.225496,0.258618],[0.251462,0.243881,0.224915,0.234271,0.0,0.254858,0.233405,0.214605,0.224157],[0.271093,0.250362,0.179147,0.249802,0.254858,0.0,0.229244,0.131447,0.198736],[0.260772,0.241009,0.182231,0.247079,0.233405,0.229244,0.0,0.207701,0.178401],[0.25109,0.230246,0.15967,0.225496,0.214605,0.131447,0.207701,0.0,0.188052],[0.271327,0.238812,0.175115,0.258618,0.224157,0.198736,0.178401,0.188052,0.0]]}},{"slug":"science_fiction_illustration_bw_line_art","short":"SF B&W","full":"Science Fiction Illustration, Black and White line art","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/science_fiction_illustration_bw_line_art/00_baseline__ScienceFictionIllustrationBlackandWhitelineart.png","../exports/ArtistPresenceIndex/science_fiction_illustration_bw_line_art/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/science_fiction_illustration_bw_line_art/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/science_fiction_illustration_bw_line_art/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/science_fiction_illustration_bw_line_art/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/science_fiction_illustration_bw_line_art/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/science_fiction_illustration_bw_line_art/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/science_fiction_illustration_bw_line_art/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/science_fiction_illustration_bw_line_art/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.323847,0.170292,0.240679,0.114961,0.314238,0.10174,0.124845,0.193402],[0.323847,0.0,0.343457,0.267824,0.301774,0.074147,0.336201,0.330959,0.377606],[0.170292,0.343457,0.0,0.316808,0.124902,0.343197,0.121253,0.086738,0.102205],[0.240679,0.267824,0.316808,0.0,0.232122,0.249489,0.259982,0.256368,0.3236],[0.114961,0.301774,0.124902,0.232122,0.0,0.279867,0.063775,0.063571,0.115445],[0.314238,0.074147,0.343197,0.249489,0.279867,0.0,0.313742,0.305127,0.373287],[0.10174,0.336201,0.121253,0.259982,0.063775,0.313742,0.0,0.075983,0.10541],[0.124845,0.330959,0.086738,0.256368,0.063571,0.305127,0.075983,0.0,0.097147],[0.193402,0.377606,0.102205,0.3236,0.115445,0.373287,0.10541,0.097147,0.0]],"lpips":[[0.0,0.571182,0.585802,0.541413,0.509296,0.547427,0.428392,0.546194,0.543822],[0.571182,0.0,0.550294,0.55216,0.515343,0.355037,0.5388,0.481312,0.561948],[0.585802,0.550294,0.0,0.582226,0.541255,0.570866,0.546564,0.436857,0.480866],[0.541413,0.55216,0.582226,0.0,0.499634,0.546103,0.510062,0.541056,0.549335],[0.509296,0.515343,0.541255,0.499634,0.0,0.461357,0.467381,0.431398,0.502501],[0.547427,0.355037,0.570866,0.546103,0.461357,0.0,0.527641,0.524218,0.593681],[0.428392,0.5388,0.546564,0.510062,0.467381,0.527641,0.0,0.515772,0.530729],[0.546194,0.481312,0.436857,0.541056,0.431398,0.524218,0.515772,0.0,0.410927],[0.543822,0.561948,0.480866,0.549335,0.502501,0.593681,0.530729,0.410927,0.0]],"mad":[[0.0,0.31462,0.323328,0.279193,0.307768,0.3198,0.213689,0.315485,0.298763],[0.31462,0.0,0.237835,0.289756,0.324309,0.254331,0.274006,0.241214,0.236965],[0.323328,0.237835,0.0,0.292395,0.308661,0.309553,0.288727,0.207997,0.181083],[0.279193,0.289756,0.292395,0.0,0.295754,0.305813,0.244992,0.301298,0.278842],[0.307768,0.324309,0.308661,0.295754,0.0,0.299638,0.262318,0.258302,0.280888],[0.3198,0.254331,0.309553,0.305813,0.299638,0.0,0.283424,0.310944,0.303862],[0.213689,0.274006,0.288727,0.244992,0.262318,0.283424,0.0,0.273269,0.256008],[0.315485,0.241214,0.207997,0.301298,0.258302,0.310944,0.273269,0.0,0.18867],[0.298763,0.236965,0.181083,0.278842,0.280888,0.303862,0.256008,0.18867,0.0]]}},{"slug":"pulp_fantasy_illustration","short":"Pulp","full":"Pulp Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/pulp_fantasy_illustration/00_baseline__PulpFantasyIllustration.png","../exports/ArtistPresenceIndex/pulp_fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/pulp_fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/pulp_fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/pulp_fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/pulp_fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/pulp_fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/pulp_fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/pulp_fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.109607,0.181277,0.189316,0.301983,0.164278,0.215237,0.211759,0.25223],[0.109607,0.0,0.22159,0.207774,0.272548,0.177021,0.219956,0.207026,0.241371],[0.181277,0.22159,0.0,0.213975,0.329549,0.159799,0.234858,0.204366,0.302887],[0.189316,0.207774,0.213975,0.0,0.192003,0.053617,0.105352,0.08454,0.157997],[0.301983,0.272548,0.329549,0.192003,0.0,0.234513,0.163781,0.217239,0.174001],[0.164278,0.177021,0.159799,0.053617,0.234513,0.0,0.124641,0.089076,0.183211],[0.215237,0.219956,0.234858,0.105352,0.163781,0.124641,0.0,0.098096,0.112039],[0.211759,0.207026,0.204366,0.08454,0.217239,0.089076,0.098096,0.0,0.196673],[0.25223,0.241371,0.302887,0.157997,0.174001,0.183211,0.112039,0.196673,0.0]],"lpips":[[0.0,0.493691,0.560719,0.395277,0.514182,0.431534,0.521757,0.440852,0.539834],[0.493691,0.0,0.616043,0.440687,0.552354,0.396801,0.562676,0.435313,0.609504],[0.560719,0.616043,0.0,0.563778,0.504279,0.584597,0.505741,0.579968,0.500715],[0.395277,0.440687,0.563778,0.0,0.537801,0.303852,0.51244,0.349621,0.560088],[0.514182,0.552354,0.504279,0.537801,0.0,0.555402,0.554205,0.537098,0.571392],[0.431534,0.396801,0.584597,0.303852,0.555402,0.0,0.547422,0.30369,0.590385],[0.521757,0.562676,0.505741,0.51244,0.554205,0.547422,0.0,0.519792,0.413577],[0.440852,0.435313,0.579968,0.349621,0.537098,0.30369,0.519792,0.0,0.569304],[0.539834,0.609504,0.500715,0.560088,0.571392,0.590385,0.413577,0.569304,0.0]],"mad":[[0.0,0.237236,0.357827,0.180136,0.259618,0.203212,0.272253,0.208411,0.275161],[0.237236,0.0,0.385723,0.234632,0.299824,0.190575,0.263475,0.19636,0.301176],[0.357827,0.385723,0.0,0.357712,0.249243,0.401347,0.294949,0.37976,0.25612],[0.180136,0.234632,0.357712,0.0,0.272047,0.148918,0.266218,0.159428,0.267532],[0.259618,0.299824,0.249243,0.272047,0.0,0.305211,0.322416,0.302594,0.295407],[0.203212,0.190575,0.401347,0.148918,0.305211,0.0,0.270647,0.122747,0.295968],[0.272253,0.263475,0.294949,0.266218,0.322416,0.270647,0.0,0.251251,0.174133],[0.208411,0.19636,0.37976,0.159428,0.302594,0.122747,0.251251,0.0,0.281629],[0.275161,0.301176,0.25612,0.267532,0.295407,0.295968,0.174133,0.281629,0.0]]}},{"slug":"dark_fantasy_illustration","short":"Dark","full":"Dark Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/dark_fantasy_illustration/00_baseline__DarkFantasyIllustration.png","../exports/ArtistPresenceIndex/dark_fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/dark_fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/dark_fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/dark_fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/dark_fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/dark_fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/dark_fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/dark_fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.141505,0.091738,0.072777,0.018311,0.099129,0.071562,0.106746,0.086336],[0.141505,0.0,0.162481,0.15803,0.150785,0.169252,0.157965,0.103465,0.178633],[0.091738,0.162481,0.0,0.025135,0.094316,0.028042,0.06743,0.121766,0.084905],[0.072777,0.15803,0.025135,0.0,0.077084,0.040262,0.062897,0.109542,0.080166],[0.018311,0.150785,0.094316,0.077084,0.0,0.099292,0.069512,0.0995,0.086487],[0.099129,0.169252,0.028042,0.040262,0.099292,0.0,0.08243,0.123523,0.120001],[0.071562,0.157965,0.06743,0.062897,0.069512,0.08243,0.0,0.092461,0.094623],[0.106746,0.103465,0.121766,0.109542,0.0995,0.123523,0.092461,0.0,0.156102],[0.086336,0.178633,0.084905,0.080166,0.086487,0.120001,0.094623,0.156102,0.0]],"lpips":[[0.0,0.463648,0.339209,0.292901,0.242102,0.26435,0.286678,0.320491,0.448811],[0.463648,0.0,0.458287,0.467887,0.491946,0.453134,0.447018,0.465077,0.496678],[0.339209,0.458287,0.0,0.232871,0.310931,0.258901,0.214123,0.280057,0.391814],[0.292901,0.467887,0.232871,0.0,0.297488,0.173019,0.250524,0.17656,0.412054],[0.242102,0.491946,0.310931,0.297488,0.0,0.287399,0.260943,0.313889,0.428764],[0.26435,0.453134,0.258901,0.173019,0.287399,0.0,0.266989,0.248475,0.398174],[0.286678,0.447018,0.214123,0.250524,0.260943,0.266989,0.0,0.280723,0.414901],[0.320491,0.465077,0.280057,0.17656,0.313889,0.248475,0.280723,0.0,0.387629],[0.448811,0.496678,0.391814,0.412054,0.428764,0.398174,0.414901,0.387629,0.0]],"mad":[[0.0,0.129717,0.09736,0.097669,0.073728,0.095879,0.066195,0.106116,0.103251],[0.129717,0.0,0.155519,0.146759,0.150033,0.148631,0.13557,0.153189,0.145111],[0.09736,0.155519,0.0,0.071424,0.078421,0.075138,0.075364,0.084226,0.098339],[0.097669,0.146759,0.071424,0.0,0.084263,0.060992,0.086259,0.05841,0.098872],[0.073728,0.150033,0.078421,0.084263,0.0,0.082015,0.066692,0.089608,0.0964],[0.095879,0.148631,0.075138,0.060992,0.082015,0.0,0.090255,0.078194,0.09635],[0.066195,0.13557,0.075364,0.086259,0.066692,0.090255,0.0,0.09495,0.100011],[0.106116,0.153189,0.084226,0.05841,0.089608,0.078194,0.09495,0.0,0.095004],[0.103251,0.145111,0.098339,0.098872,0.0964,0.09635,0.100011,0.095004,0.0]]}},{"slug":"high_fantasy_illustration","short":"High","full":"High Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/high_fantasy_illustration/00_baseline__HighFantasyIllustration.png","../exports/ArtistPresenceIndex/high_fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/high_fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/high_fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/high_fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/high_fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/high_fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/high_fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/high_fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.173624,0.140511,0.225171,0.174754,0.137163,0.176489,0.166052,0.234151],[0.173624,0.0,0.095799,0.084599,0.106703,0.053676,0.090921,0.085727,0.118176],[0.140511,0.095799,0.0,0.122837,0.084029,0.070062,0.100777,0.054487,0.150292],[0.225171,0.084599,0.122837,0.0,0.136364,0.08416,0.14193,0.067149,0.129018],[0.174754,0.106703,0.084029,0.136364,0.0,0.109056,0.06304,0.078392,0.136633],[0.137163,0.053676,0.070062,0.08416,0.109056,0.0,0.117498,0.078698,0.146757],[0.176489,0.090921,0.100777,0.14193,0.06304,0.117498,0.0,0.09557,0.100754],[0.166052,0.085727,0.054487,0.067149,0.078392,0.078698,0.09557,0.0,0.120641],[0.234151,0.118176,0.150292,0.129018,0.136633,0.146757,0.100754,0.120641,0.0]],"lpips":[[0.0,0.470718,0.361595,0.486328,0.450403,0.392759,0.536361,0.45529,0.534251],[0.470718,0.0,0.384553,0.340197,0.410089,0.321072,0.499548,0.353114,0.453489],[0.361595,0.384553,0.0,0.380322,0.308406,0.262983,0.513085,0.32518,0.470663],[0.486328,0.340197,0.380322,0.0,0.368104,0.365099,0.490749,0.242741,0.430177],[0.450403,0.410089,0.308406,0.368104,0.0,0.350731,0.502962,0.332936,0.459955],[0.392759,0.321072,0.262983,0.365099,0.350731,0.0,0.516458,0.321669,0.472945],[0.536361,0.499548,0.513085,0.490749,0.502962,0.516458,0.0,0.505067,0.475649],[0.45529,0.353114,0.32518,0.242741,0.332936,0.321669,0.505067,0.0,0.419447],[0.534251,0.453489,0.470663,0.430177,0.459955,0.472945,0.475649,0.419447,0.0]],"mad":[[0.0,0.213293,0.154889,0.234303,0.193851,0.195532,0.270546,0.213582,0.22629],[0.213293,0.0,0.146393,0.171339,0.153873,0.131704,0.225413,0.157813,0.187896],[0.154889,0.146393,0.0,0.159522,0.116658,0.116579,0.224493,0.131274,0.175383],[0.234303,0.171339,0.159522,0.0,0.172214,0.157711,0.256726,0.090899,0.204848],[0.193851,0.153873,0.116658,0.172214,0.0,0.148954,0.221542,0.144945,0.174708],[0.195532,0.131704,0.116579,0.157711,0.148954,0.0,0.241879,0.139626,0.184764],[0.270546,0.225413,0.224493,0.256726,0.221542,0.241879,0.0,0.235324,0.196601],[0.213582,0.157813,0.131274,0.090899,0.144945,0.139626,0.235324,0.0,0.184448],[0.22629,0.187896,0.175383,0.204848,0.174708,0.184764,0.196601,0.184448,0.0]]}},{"slug":"fairytale_fantasy_illustration","short":"Fairytale","full":"Fairytale Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/fairytale_fantasy_illustration/00_baseline__FairytaleFantasyIllustration.png","../exports/ArtistPresenceIndex/fairytale_fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/fairytale_fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/fairytale_fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/fairytale_fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/fairytale_fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/fairytale_fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/fairytale_fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/fairytale_fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.097265,0.327189,0.069778,0.096089,0.331929,0.085593,0.312075,0.145973],[0.097265,0.0,0.277356,0.104705,0.072759,0.289585,0.093348,0.279359,0.157866],[0.327189,0.277356,0.0,0.311792,0.332239,0.157909,0.333872,0.21753,0.329939],[0.069778,0.104705,0.311792,0.0,0.074799,0.295641,0.076401,0.275875,0.128322],[0.096089,0.072759,0.332239,0.074799,0.0,0.294708,0.085434,0.278939,0.114161],[0.331929,0.289585,0.157909,0.295641,0.294708,0.0,0.324076,0.087594,0.301002],[0.085593,0.093348,0.333872,0.076401,0.085434,0.324076,0.0,0.296057,0.09065],[0.312075,0.279359,0.21753,0.275875,0.278939,0.087594,0.296057,0.0,0.257468],[0.145973,0.157866,0.329939,0.128322,0.114161,0.301002,0.09065,0.257468,0.0]],"lpips":[[0.0,0.398728,0.502806,0.44967,0.484817,0.483449,0.50256,0.495624,0.561903],[0.398728,0.0,0.533873,0.398436,0.374728,0.498624,0.481226,0.46816,0.55363],[0.502806,0.533873,0.0,0.49251,0.540756,0.395985,0.505638,0.465869,0.570048],[0.44967,0.398436,0.49251,0.0,0.411223,0.526086,0.426793,0.508182,0.507835],[0.484817,0.374728,0.540756,0.411223,0.0,0.545039,0.44852,0.5289,0.523646],[0.483449,0.498624,0.395985,0.526086,0.545039,0.0,0.540419,0.356024,0.554602],[0.50256,0.481226,0.505638,0.426793,0.44852,0.540419,0.0,0.512796,0.495176],[0.495624,0.46816,0.465869,0.508182,0.5289,0.356024,0.512796,0.0,0.537858],[0.561903,0.55363,0.570048,0.507835,0.523646,0.554602,0.495176,0.537858,0.0]],"mad":[[0.0,0.168861,0.258343,0.185866,0.216702,0.221268,0.240739,0.226227,0.242022],[0.168861,0.0,0.266892,0.159313,0.146502,0.217303,0.192752,0.216378,0.20427],[0.258343,0.266892,0.0,0.276894,0.306303,0.211751,0.302885,0.251368,0.299596],[0.185866,0.159313,0.276894,0.0,0.162956,0.241231,0.172165,0.236494,0.20951],[0.216702,0.146502,0.306303,0.162956,0.0,0.266512,0.179054,0.251851,0.195142],[0.221268,0.217303,0.211751,0.241231,0.266512,0.0,0.267195,0.155407,0.241882],[0.240739,0.192752,0.302885,0.172165,0.179054,0.267195,0.0,0.246927,0.210065],[0.226227,0.216378,0.251368,0.236494,0.251851,0.155407,0.246927,0.0,0.237592],[0.242022,0.20427,0.299596,0.20951,0.195142,0.241882,0.210065,0.237592,0.0]]}},{"slug":"fairy_fantasy_illustration","short":"Fairy","full":"Fairy Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/fairy_fantasy_illustration/00_baseline__FairyFantasyIllustration.png","../exports/ArtistPresenceIndex/fairy_fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/fairy_fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/fairy_fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/fairy_fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/fairy_fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/fairy_fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/fairy_fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/fairy_fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.053502,0.06954,0.062179,0.103698,0.091235,0.115985,0.045845,0.118891],[0.053502,0.0,0.026943,0.017904,0.0652,0.046554,0.065724,0.011188,0.079398],[0.06954,0.026943,0.0,0.021639,0.083456,0.029921,0.066624,0.02411,0.10096],[0.062179,0.017904,0.021639,0.0,0.069355,0.034553,0.068483,0.01989,0.084355],[0.103698,0.0652,0.083456,0.069355,0.0,0.08922,0.108918,0.061607,0.118819],[0.091235,0.046554,0.029921,0.034553,0.08922,0.0,0.098437,0.046386,0.152629],[0.115985,0.065724,0.066624,0.068483,0.108918,0.098437,0.0,0.070451,0.073787],[0.045845,0.011188,0.02411,0.01989,0.061607,0.046386,0.070451,0.0,0.078689],[0.118891,0.079398,0.10096,0.084355,0.118819,0.152629,0.073787,0.078689,0.0]],"lpips":[[0.0,0.23559,0.326703,0.333433,0.468886,0.251059,0.331934,0.257589,0.47444],[0.23559,0.0,0.280551,0.266689,0.404376,0.257209,0.271205,0.183859,0.463935],[0.326703,0.280551,0.0,0.19172,0.434216,0.322616,0.332381,0.251094,0.435676],[0.333433,0.266689,0.19172,0.0,0.4205,0.33195,0.306405,0.268579,0.433569],[0.468886,0.404376,0.434216,0.4205,0.0,0.433012,0.459118,0.405443,0.51196],[0.251059,0.257209,0.322616,0.33195,0.433012,0.0,0.356506,0.232142,0.472666],[0.331934,0.271205,0.332381,0.306405,0.459118,0.356506,0.0,0.314009,0.4184],[0.257589,0.183859,0.251094,0.268579,0.405443,0.232142,0.314009,0.0,0.463668],[0.47444,0.463935,0.435676,0.433569,0.51196,0.472666,0.4184,0.463668,0.0]],"mad":[[0.0,0.11976,0.164819,0.173861,0.226461,0.133318,0.147057,0.128236,0.205228],[0.11976,0.0,0.14528,0.139781,0.201377,0.120762,0.119075,0.089548,0.214485],[0.164819,0.14528,0.0,0.100749,0.226745,0.157624,0.161094,0.139647,0.213888],[0.173861,0.139781,0.100749,0.0,0.216011,0.163,0.146348,0.142496,0.221499],[0.226461,0.201377,0.226745,0.216011,0.0,0.210682,0.212394,0.209938,0.22612],[0.133318,0.120762,0.157624,0.163,0.210682,0.0,0.151556,0.109288,0.199438],[0.147057,0.119075,0.161094,0.146348,0.212394,0.151556,0.0,0.142721,0.184903],[0.128236,0.089548,0.139647,0.142496,0.209938,0.109288,0.142721,0.0,0.226877],[0.205228,0.214485,0.213888,0.221499,0.22612,0.199438,0.184903,0.226877,0.0]]}},{"slug":"dragon_fantasy_illustration","short":"Dragon","full":"Dragon Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/dragon_fantasy_illustration/00_baseline__DragonFantasyIllustration.png","../exports/ArtistPresenceIndex/dragon_fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/dragon_fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/dragon_fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/dragon_fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/dragon_fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/dragon_fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/dragon_fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/dragon_fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.072125,0.033125,0.094251,0.056009,0.078671,0.019976,0.081183,0.035023],[0.072125,0.0,0.060508,0.015401,0.020072,0.010256,0.068997,0.015436,0.080858],[0.033125,0.060508,0.0,0.094317,0.050295,0.073304,0.02693,0.074045,0.023261],[0.094251,0.015401,0.094317,0.0,0.037344,0.010815,0.093541,0.011028,0.111561],[0.056009,0.020072,0.050295,0.037344,0.0,0.020472,0.051104,0.032466,0.069143],[0.078671,0.010256,0.073304,0.010815,0.020472,0.0,0.07448,0.014768,0.093044],[0.019976,0.068997,0.02693,0.093541,0.051104,0.07448,0.0,0.077573,0.025521],[0.081183,0.015436,0.074045,0.011028,0.032466,0.014768,0.077573,0.0,0.090423],[0.035023,0.080858,0.023261,0.111561,0.069143,0.093044,0.025521,0.090423,0.0]],"lpips":[[0.0,0.595512,0.344272,0.60263,0.558632,0.586677,0.187264,0.598677,0.499146],[0.595512,0.0,0.55843,0.157245,0.242031,0.171922,0.587722,0.204897,0.641168],[0.344272,0.55843,0.0,0.566893,0.544919,0.552778,0.332174,0.559166,0.547121],[0.60263,0.157245,0.566893,0.0,0.187212,0.106795,0.59519,0.13488,0.646177],[0.558632,0.242031,0.544919,0.187212,0.0,0.205308,0.552267,0.235644,0.605205],[0.586677,0.171922,0.552778,0.106795,0.205308,0.0,0.57809,0.148389,0.631216],[0.187264,0.587722,0.332174,0.59519,0.552267,0.57809,0.0,0.592324,0.462222],[0.598677,0.204897,0.559166,0.13488,0.235644,0.148389,0.592324,0.0,0.636272],[0.499146,0.641168,0.547121,0.646177,0.605205,0.631216,0.462222,0.636272,0.0]],"mad":[[0.0,0.426477,0.189357,0.424866,0.392545,0.419176,0.108389,0.427963,0.226181],[0.426477,0.0,0.364627,0.096799,0.15392,0.117156,0.444869,0.130317,0.4338],[0.189357,0.364627,0.0,0.368076,0.357876,0.372715,0.203536,0.377933,0.271713],[0.424866,0.096799,0.368076,0.0,0.13866,0.0779,0.441661,0.09301,0.424814],[0.392545,0.15392,0.357876,0.13866,0.0,0.154352,0.405179,0.16935,0.387898],[0.419176,0.117156,0.372715,0.0779,0.154352,0.0,0.43542,0.086811,0.419343],[0.108389,0.444869,0.203536,0.441661,0.405179,0.43542,0.0,0.449638,0.189566],[0.427963,0.130317,0.377933,0.09301,0.16935,0.086811,0.449638,0.0,0.43296],[0.226181,0.4338,0.271713,0.424814,0.387898,0.419343,0.189566,0.43296,0.0]]}},{"slug":"heroic_fantasy_illustration","short":"Heroic","full":"Heroic Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/heroic_fantasy_illustration/00_baseline__HeroicFantasyIllustration.png","../exports/ArtistPresenceIndex/heroic_fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/heroic_fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/heroic_fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/heroic_fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/heroic_fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/heroic_fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/heroic_fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/heroic_fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.131328,0.145484,0.148553,0.215442,0.091825,0.150034,0.143777,0.148579],[0.131328,0.0,0.035312,0.075903,0.099813,0.084081,0.062105,0.067589,0.093757],[0.145484,0.035312,0.0,0.052115,0.108614,0.075483,0.076543,0.074536,0.099344],[0.148553,0.075903,0.052115,0.0,0.155063,0.06804,0.117432,0.101071,0.162107],[0.215442,0.099813,0.108614,0.155063,0.0,0.199822,0.040234,0.091492,0.142776],[0.091825,0.084081,0.075483,0.06804,0.199822,0.0,0.137377,0.129469,0.119223],[0.150034,0.062105,0.076543,0.117432,0.040234,0.137377,0.0,0.05181,0.107326],[0.143777,0.067589,0.074536,0.101071,0.091492,0.129469,0.05181,0.0,0.145153],[0.148579,0.093757,0.099344,0.162107,0.142776,0.119223,0.107326,0.145153,0.0]],"lpips":[[0.0,0.354963,0.426233,0.37725,0.478756,0.238129,0.461628,0.41505,0.481146],[0.354963,0.0,0.410024,0.359754,0.471151,0.376459,0.444714,0.371049,0.493029],[0.426233,0.410024,0.0,0.340026,0.506293,0.381398,0.474616,0.365921,0.493923],[0.37725,0.359754,0.340026,0.0,0.474166,0.37065,0.458498,0.265716,0.496196],[0.478756,0.471151,0.506293,0.474166,0.0,0.497375,0.361852,0.466171,0.513592],[0.238129,0.376459,0.381398,0.37065,0.497375,0.0,0.470964,0.402504,0.482473],[0.461628,0.444714,0.474616,0.458498,0.361852,0.470964,0.0,0.444812,0.460349],[0.41505,0.371049,0.365921,0.265716,0.466171,0.402504,0.444812,0.0,0.510632],[0.481146,0.493029,0.493923,0.496196,0.513592,0.482473,0.460349,0.510632,0.0]],"mad":[[0.0,0.159269,0.186049,0.169168,0.202672,0.114648,0.205758,0.1698,0.235297],[0.159269,0.0,0.15765,0.138365,0.186878,0.150314,0.184411,0.135569,0.220109],[0.186049,0.15765,0.0,0.126003,0.197919,0.142834,0.182758,0.13282,0.202928],[0.169168,0.138365,0.126003,0.0,0.195965,0.146205,0.184026,0.092664,0.216299],[0.202672,0.186878,0.197919,0.195965,0.0,0.186423,0.128428,0.188869,0.201241],[0.114648,0.150314,0.142834,0.146205,0.186423,0.0,0.189457,0.149707,0.222814],[0.205758,0.184411,0.182758,0.184026,0.128428,0.189457,0.0,0.182154,0.170767],[0.1698,0.135569,0.13282,0.092664,0.188869,0.149707,0.182154,0.0,0.215266],[0.235297,0.220109,0.202928,0.216299,0.201241,0.222814,0.170767,0.215266,0.0]]}},{"slug":"medieval_fantasy_illustration","short":"Medieval","full":"Medieval Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/medieval_fantasy_illustration/00_baseline__MedievalFantasyIllustration.png","../exports/ArtistPresenceIndex/medieval_fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/medieval_fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/medieval_fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/medieval_fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/medieval_fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/medieval_fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/medieval_fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/medieval_fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.311532,0.296162,0.292475,0.291373,0.328871,0.298916,0.317411,0.34747],[0.311532,0.0,0.063322,0.064981,0.057885,0.039282,0.068734,0.048394,0.061742],[0.296162,0.063322,0.0,0.037138,0.047394,0.094912,0.085375,0.099193,0.111032],[0.292475,0.064981,0.037138,0.0,0.050229,0.076053,0.077468,0.096875,0.100094],[0.291373,0.057885,0.047394,0.050229,0.0,0.071662,0.042577,0.060463,0.085752],[0.328871,0.039282,0.094912,0.076053,0.071662,0.0,0.089374,0.061061,0.089215],[0.298916,0.068734,0.085375,0.077468,0.042577,0.089374,0.0,0.064055,0.071049],[0.317411,0.048394,0.099193,0.096875,0.060463,0.061061,0.064055,0.0,0.071895],[0.34747,0.061742,0.111032,0.100094,0.085752,0.089215,0.071049,0.071895,0.0]],"lpips":[[0.0,0.571482,0.561825,0.561957,0.527176,0.566815,0.54502,0.569611,0.564784],[0.571482,0.0,0.500124,0.491809,0.461998,0.262452,0.509375,0.280846,0.527971],[0.561825,0.500124,0.0,0.231043,0.314793,0.506935,0.485046,0.530448,0.504483],[0.561957,0.491809,0.231043,0.0,0.329851,0.50573,0.494542,0.523339,0.522755],[0.527176,0.461998,0.314793,0.329851,0.0,0.470456,0.481243,0.486393,0.486484],[0.566815,0.262452,0.506935,0.50573,0.470456,0.0,0.506415,0.254306,0.521599],[0.54502,0.509375,0.485046,0.494542,0.481243,0.506415,0.0,0.52941,0.459083],[0.569611,0.280846,0.530448,0.523339,0.486393,0.254306,0.52941,0.0,0.532853],[0.564784,0.527971,0.504483,0.522755,0.486484,0.521599,0.459083,0.532853,0.0]],"mad":[[0.0,0.248937,0.265508,0.247339,0.210149,0.253027,0.197607,0.236242,0.227161],[0.248937,0.0,0.227539,0.210065,0.208454,0.11731,0.211928,0.129155,0.224267],[0.265508,0.227539,0.0,0.121567,0.151323,0.227319,0.219961,0.229877,0.233597],[0.247339,0.210065,0.121567,0.0,0.139614,0.212717,0.203767,0.210749,0.221067],[0.210149,0.208454,0.151323,0.139614,0.0,0.206756,0.187252,0.201907,0.207024],[0.253027,0.11731,0.227319,0.212717,0.206756,0.0,0.201107,0.113968,0.222297],[0.197607,0.211928,0.219961,0.203767,0.187252,0.201107,0.0,0.193178,0.167558],[0.236242,0.129155,0.229877,0.210749,0.201907,0.113968,0.193178,0.0,0.210151],[0.227161,0.224267,0.233597,0.221067,0.207024,0.222297,0.167558,0.210151,0.0]]}},{"slug":"mythic_fantasy_illustration","short":"Mythic","full":"Mythic Fantasy Illustration","nodes":["Baseline","Larry Elmore","Keith Parkinson","Jeff Easley","Clyde Caldwell","David Deitrick","Chris Foss","David Trampier","Frank Frazetta"],"images":["../exports/ArtistPresenceIndex/mythic_fantasy_illustration/00_baseline__MythicFantasyIllustration.png","../exports/ArtistPresenceIndex/mythic_fantasy_illustration/01_LarryElmore__name_on.png","../exports/ArtistPresenceIndex/mythic_fantasy_illustration/02_KeithParkinson__name_on.png","../exports/ArtistPresenceIndex/mythic_fantasy_illustration/03_JeffEasley__name_on.png","../exports/ArtistPresenceIndex/mythic_fantasy_illustration/04_ClydeCaldwell__name_on.png","../exports/ArtistPresenceIndex/mythic_fantasy_illustration/05_DavidDeitrick__name_on.png","../exports/ArtistPresenceIndex/mythic_fantasy_illustration/06_ChrisFoss__name_on.png","../exports/ArtistPresenceIndex/mythic_fantasy_illustration/07_DavidTrampier__name_on.png","../exports/ArtistPresenceIndex/mythic_fantasy_illustration/08_FrankFrazetta__name_on.png"],"metrics":{"clip":[[0.0,0.118792,0.134754,0.219962,0.302215,0.118558,0.194558,0.214394,0.219735],[0.118792,0.0,0.18415,0.18015,0.164322,0.138262,0.182287,0.159886,0.226706],[0.134754,0.18415,0.0,0.123237,0.250067,0.068687,0.106574,0.121071,0.13002],[0.219962,0.18015,0.123237,0.0,0.132122,0.147761,0.071556,0.064596,0.121737],[0.302215,0.164322,0.250067,0.132122,0.0,0.268884,0.161423,0.123996,0.208518],[0.118558,0.138262,0.068687,0.147761,0.268884,0.0,0.140836,0.152321,0.145005],[0.194558,0.182287,0.106574,0.071556,0.161423,0.140836,0.0,0.065097,0.091823],[0.214394,0.159886,0.121071,0.064596,0.123996,0.152321,0.065097,0.0,0.139039],[0.219735,0.226706,0.13002,0.121737,0.208518,0.145005,0.091823,0.139039,0.0]],"lpips":[[0.0,0.356583,0.338889,0.421291,0.46988,0.324801,0.473955,0.451038,0.509368],[0.356583,0.0,0.404544,0.451631,0.45423,0.370441,0.495839,0.467904,0.529913],[0.338889,0.404544,0.0,0.332298,0.501905,0.262487,0.469284,0.464065,0.503449],[0.421291,0.451631,0.332298,0.0,0.512485,0.339401,0.464406,0.452466,0.504758],[0.46988,0.45423,0.501905,0.512485,0.0,0.484197,0.454415,0.364745,0.520684],[0.324801,0.370441,0.262487,0.339401,0.484197,0.0,0.461388,0.459285,0.481483],[0.473955,0.495839,0.469284,0.464406,0.454415,0.461388,0.0,0.364146,0.490567],[0.451038,0.467904,0.464065,0.452466,0.364745,0.459285,0.364146,0.0,0.492247],[0.509368,0.529913,0.503449,0.504758,0.520684,0.481483,0.490567,0.492247,0.0]],"mad":[[0.0,0.136356,0.157872,0.188166,0.202674,0.147226,0.205199,0.196443,0.239469],[0.136356,0.0,0.170363,0.18093,0.182829,0.161286,0.197429,0.17162,0.233477],[0.157872,0.170363,0.0,0.13576,0.214875,0.112661,0.189762,0.198118,0.207216],[0.188166,0.18093,0.13576,0.0,0.205218,0.14431,0.193106,0.195643,0.211229],[0.202674,0.182829,0.214875,0.205218,0.0,0.21475,0.168963,0.136392,0.199245],[0.147226,0.161286,0.112661,0.14431,0.21475,0.0,0.196328,0.198533,0.219284],[0.205199,0.197429,0.189762,0.193106,0.168963,0.196328,0.0,0.146761,0.177947],[0.196443,0.17162,0.198118,0.195643,0.136392,0.198533,0.146761,0.0,0.19242],[0.239469,0.233477,0.207216,0.211229,0.199245,0.219284,0.177947,0.19242,0.0]]}}],"note":"Pairwise distances within each Style among Baseline + name-on images. clip = 1-cos CLIP image embeds; lpips = Alex LPIPS; mad = mean abs RGB."};
+
+const STYLE_COLOR = {
+  "SF color": "#e07a3a",
+  "Fantasy": "#5b8def",
+  "Fantasy B&W": "#9b7bdb",
+  "SF B&W": "#3dbf8f",
+  "Pulp": "#d4a017",
+  "Dark": "#8b6b9e",
+  "High": "#4ecdc4",
+  "Fairytale": "#ff8fab",
+  "Fairy": "#c3f584",
+  "Dragon": "#e76f51",
+  "Heroic": "#f4a261",
+  "Medieval": "#a98467",
+  "Mythic": "#c77dff",
+};
+
+const NODE_COLOR = {
+  "Baseline": "#9aa3b2",
+  "Larry Elmore": "#e07a3a",
+  "Keith Parkinson": "#5b8def",
+  "Jeff Easley": "#3dbf8f",
+  "Clyde Caldwell": "#d4a017",
+  "David Deitrick": "#9b7bdb",
+  "Chris Foss": "#e25c5c",
+  "David Trampier": "#4ecdc4",
+  "Frank Frazetta": "#f0c14b",
+};
+
+const nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
+const styleOn = Object.fromEntries(DATA.styles.map(s => [s.short, s.short === "SF color" || s.short === "Pulp" || s.short === "Dragon"]));
+let selectedNodeId = null;
+let selectedEdge = null; // {i,j, metric}
+let sortMetric = "clip";
+let current = null;
+const graphHandles = {}; // metric -> {link, node, highlight}
+
+const METRICS = [
+  { key: "clip", label: "CLIP" },
+  { key: "lpips", label: "LPIPS" },
+  { key: "mad", label: "MAD" },
+];
+
+function activeStyles() {
+  return DATA.styles.filter(s => styleOn[s.short]);
+}
+
+function upperVals(mat) {
+  const out = [];
+  for (let i = 0; i < mat.length; i++) {
+    for (let j = i + 1; j < mat.length; j++) out.push(mat[i][j]);
+  }
+  return out;
+}
+
+function avgMatrix(mats) {
+  const n = mats[0].length;
+  const out = Array.from({ length: n }, () => Array(n).fill(0));
+  mats.forEach(m => {
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) out[i][j] += m[i][j];
+    }
+  });
+  const k = mats.length;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) out[i][j] /= k;
+  }
+  return out;
+}
+
+function pearson(a, b) {
+  const n = a.length;
+  if (!n) return 0;
+  let ma = 0, mb = 0;
+  for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+  ma /= n; mb /= n;
+  let num = 0, da = 0, db = 0;
+  for (let i = 0; i < n; i++) {
+    const xa = a[i] - ma, xb = b[i] - mb;
+    num += xa * xb; da += xa * xa; db += xb * xb;
+  }
+  const den = Math.sqrt(da * db);
+  return den < 1e-12 ? 0 : num / den;
+}
+
+function matricesFor(styles) {
+  return {
+    clip: styles.length === 1 ? styles[0].metrics.clip : avgMatrix(styles.map(s => s.metrics.clip)),
+    lpips: styles.length === 1 ? styles[0].metrics.lpips : avgMatrix(styles.map(s => s.metrics.lpips)),
+    mad: styles.length === 1 ? styles[0].metrics.mad : avgMatrix(styles.map(s => s.metrics.mad)),
+  };
+}
+
+function tripleAt(mats, i, j) {
+  return { clip: mats.clip[i][j], lpips: mats.lpips[i][j], mad: mats.mad[i][j] };
+}
+
+function formatTriple(t) {
+  return `<div class="metrics">
+    <span class="metric-pill">CLIP <strong>${nf.format(t.clip)}</strong></span>
+    <span class="metric-pill">LPIPS <strong>${nf.format(t.lpips)}</strong></span>
+    <span class="metric-pill">MAD <strong>${nf.format(t.mad)}</strong></span>
+  </div>`;
+}
+
+function currentView() {
+  const styles = activeStyles();
+  if (!styles.length) return null;
+  const mats = matricesFor(styles);
+  const nodes = DATA.nodes;
+  // Per-style image sets so sidebar can show pairs even when averaging
+  const galleries = styles.map(s => ({
+    short: s.short,
+    full: s.full,
+    images: s.images,
+    metrics: s.metrics,
+  }));
+  let contrib = null;
+  if (styles.length > 1) {
+    const matrix = mats[sortMetric];
+    const avgU = upperVals(matrix);
+    const mags = styles.map(s => {
+      const u = upperVals(s.metrics[sortMetric]);
+      return u.reduce((a, b) => a + b, 0) / u.length;
+    });
+    const magSum = mags.reduce((a, b) => a + b, 0) || 1;
+    contrib = styles.map((s, i) => {
+      const u = upperVals(s.metrics[sortMetric]);
+      return {
+        short: s.short,
+        full: s.full,
+        structure: pearson(u, avgU),
+        magnitudeShare: mags[i] / magSum,
+        meanDist: mags[i],
+      };
+    }).sort((a, b) => b.structure - a.structure);
+  }
+  return {
+    styles, mats, nodes, galleries, contrib,
+    mode: styles.length === 1 ? "single" : "average",
+  };
+}
+
+function renderStyleChips() {
+  const host = document.getElementById("style-chips");
+  host.innerHTML = DATA.styles.map(s => {
+    const on = styleOn[s.short];
+    return `<button type="button" class="chip ${on ? "on" : "off"}" data-style="${s.short}">${s.short}</button>`;
+  }).join("");
+  host.querySelectorAll("[data-style]").forEach(btn => {
+    btn.onclick = () => {
+      styleOn[btn.dataset.style] = !styleOn[btn.dataset.style];
+      redraw();
+    };
+  });
+}
+
+function applySelection() {
+  Object.keys(graphHandles).forEach(key => {
+    const h = graphHandles[key];
+    if (!h) return;
+    h.node.classed("selected", d => selectedNodeId && d.id === selectedNodeId);
+    h.link.classed("highlight", d => {
+      if (selectedEdge) return d.i === selectedEdge.i && d.j === selectedEdge.j;
+      if (selectedNodeId) return d.source.id === selectedNodeId || d.target.id === selectedNodeId;
+      return false;
+    });
+  });
+}
+
+function drawOneNetwork(svgId, metricKey, view) {
+  const svgEl = document.getElementById(svgId);
+  const svg = d3.select(svgEl);
+  const width = svgEl.clientWidth || 320;
+  const height = svgEl.clientHeight || 340;
+  svg.selectAll("*").remove();
+  svg.attr("viewBox", `0 0 ${width} ${height}`);
+  if (!view) return;
+
+  const matrix = view.mats[metricKey];
+  const nodes = view.nodes.map((id, i) => ({ id, index: i, baseline: id === "Baseline" }));
+  const vals = upperVals(matrix);
+  const dMin = d3.min(vals), dMax = d3.max(vals);
+  const links = [];
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      links.push({ source: nodes[i].id, target: nodes[j].id, i, j, dist: matrix[i][j] });
+    }
+  }
+  const strokeW = d3.scaleLinear().domain([dMin, dMax]).range([2.6, 0.35]);
+  const opacity = d3.scaleLinear().domain([dMin, dMax]).range([0.75, 0.1]);
+  const linkDist = d3.scaleLinear().domain([dMin, dMax]).range([36, Math.min(width, height) * 0.4]);
+
+  const g = svg.append("g");
+  const sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d => d.id).distance(d => linkDist(d.dist)).strength(0.7))
+    .force("charge", d3.forceManyBody().strength(-220))
+    .force("center", d3.forceCenter(width / 2, height / 2))
+    .force("collide", d3.forceCollide(26));
+
+  const link = g.append("g").selectAll("line")
+    .data(links).join("line")
+    .attr("class", "link")
+    .attr("stroke-width", d => strokeW(d.dist))
+    .attr("stroke-opacity", d => opacity(d.dist))
+    .style("cursor", "pointer")
+    .on("click", (event, d) => {
+      event.stopPropagation();
+      selectedEdge = { i: d.i, j: d.j };
+      selectedNodeId = null;
+      sortMetric = metricKey;
+      applySelection();
+      showEdge(view, d.i, d.j);
+    });
+
+  const node = g.append("g").selectAll("g")
+    .data(nodes).join("g")
+    .attr("class", d => d.baseline ? "node baseline" : "node")
+    .call(d3.drag()
+      .on("start", (event, d) => { if (!event.active) sim.alphaTarget(0.25).restart(); d.fx = d.x; d.fy = d.y; })
+      .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
+      .on("end", (event, d) => { if (!event.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }))
+    .on("click", (event, d) => {
+      event.stopPropagation();
+      selectedNodeId = d.id;
+      selectedEdge = null;
+      sortMetric = metricKey;
+      applySelection();
+      showNode(view, d.id);
+    });
+
+  node.append("circle")
+    .attr("r", d => d.baseline ? 11 : 8)
+    .attr("fill", d => NODE_COLOR[d.id] || "#888");
+  node.append("text")
+    .attr("x", 11).attr("y", 3)
+    .text(d => d.id === "Baseline" ? "Baseline" : d.id.split(" ").pop());
+
+  sim.on("tick", () => {
+    link
+      .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+      .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+    node.attr("transform", d => `translate(${d.x},${d.y})`);
+  });
+
+  svg.on("click", () => {
+    selectedNodeId = null;
+    selectedEdge = null;
+    applySelection();
+    document.getElementById("detail").innerHTML = '<div class="empty">Click a node or edge.</div>';
+  });
+
+  graphHandles[metricKey] = { link, node };
+}
+
+function imgPair(labelA, srcA, labelB, srcB, triple, note) {
+  const meta = (note ? `<span>${note}</span>` : "") + formatTriple(triple);
+  if (!srcA || !srcB) {
+    return `<div class="pair"><header><strong>${labelA} · ${labelB}</strong>${meta}</header>
+      <div class="empty">Missing image file.</div></div>`;
+  }
+  return `<div class="pair">
+    <header><strong>${labelA} · ${labelB}</strong>${meta}</header>
+    <div class="imgs">
+      <figure><img src="${srcA}" alt="${labelA}" loading="lazy" /><figcaption>${labelA}</figcaption></figure>
+      <figure><img src="${srcB}" alt="${labelB}" loading="lazy" /><figcaption>${labelB}</figcaption></figure>
+    </div>
+  </div>`;
+}
+
+function neighborRows(view, nodeId) {
+  const i = view.nodes.indexOf(nodeId);
+  return view.nodes.map((name, j) => ({
+    name, j,
+    sortDist: view.mats[sortMetric][i][j],
+    triple: tripleAt(view.mats, i, j),
+  })).filter(r => r.name !== nodeId)
+    .sort((a, b) => a.sortDist - b.sortDist);
+}
+
+function styleTriple(gallery, i, j) {
+  return {
+    clip: gallery.metrics.clip[i][j],
+    lpips: gallery.metrics.lpips[i][j],
+    mad: gallery.metrics.mad[i][j],
+  };
+}
+
+function renderPairsForNeighbor(view, nodeId, neighbor, rankNote) {
+  const i = view.nodes.indexOf(nodeId);
+  const j = neighbor.j;
+  // One pair block per selected Style
+  return view.galleries.map(g => {
+    const note = view.galleries.length > 1
+      ? `${rankNote} · ${g.short}`
+      : rankNote;
+    return imgPair(
+      nodeId, g.images[i],
+      neighbor.name, g.images[j],
+      styleTriple(g, i, j),
+      note
+    );
+  }).join("");
+}
+
+function showNode(view, nodeId) {
+  const host = document.getElementById("detail");
+  const rows = neighborRows(view, nodeId);
+  let html = `<div class="meta"><strong>${nodeId}</strong><br/>Nearest neighbors (ranked by ${sortMetric.toUpperCase()})</div>`;
+  html += `<ol style="padding-left:18px;margin:8px 0;font-size:12px">` +
+    rows.map(r => `<li>${r.name}${formatTriple(r.triple)}</li>`).join("") + `</ol>`;
+
+  html += `<div class="meta">Image pairs (same order${view.galleries.length > 1 ? " · each selected Style" : ""})</div>`;
+  html += rows.map((r, idx) =>
+    renderPairsForNeighbor(view, nodeId, r, idx === 0 ? "nearest" : `#${idx + 1}`)
+  ).join("");
+  host.innerHTML = html;
+}
+
+function showEdge(view, i, j) {
+  const host = document.getElementById("detail");
+  const a = view.nodes[i], b = view.nodes[j];
+  const triple = tripleAt(view.mats, i, j);
+  let html = `<div class="meta"><strong>${a} · ${b}</strong>${formatTriple(triple)}</div>`;
+  html += view.galleries.map(g =>
+    imgPair(a, g.images[i], b, g.images[j], styleTriple(g, i, j), g.short)
+  ).join("");
+  if (view.styles.length > 1) {
+    const ranked = view.styles.map(s => ({
+      short: s.short,
+      triple: {
+        clip: s.metrics.clip[i][j],
+        lpips: s.metrics.lpips[i][j],
+        mad: s.metrics.mad[i][j],
+      },
+      layout: s.metrics[sortMetric][i][j],
+    })).sort((x, y) => y.layout - x.layout);
+    html += `<div class="meta">Distances by Style</div><ol style="padding-left:18px;font-size:12px">` +
+      ranked.map(r => `<li>${r.short}${formatTriple(r.triple)}</li>`).join("") + `</ol>`;
+  }
+  host.innerHTML = html;
+}
+
+function drawContrib(view) {
+  const wrap = document.getElementById("contrib-wrap");
+  const svgEl = document.getElementById("contrib");
+  const svg = d3.select(svgEl);
+  svg.selectAll("*").remove();
+  if (!view || !view.contrib) {
+    wrap.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+  const width = svgEl.clientWidth || 640;
+  const height = svgEl.clientHeight || 260;
+  svg.attr("viewBox", `0 0 ${width} ${height}`);
+  const data = view.contrib;
+  const m = { top: 20, right: 24, bottom: 40, left: 72 };
+  const y = d3.scaleBand().domain(data.map(d => d.short)).range([m.top, height - m.bottom]).padding(0.2);
+  const x = d3.scaleLinear().domain([0, 1]).range([m.left, width - m.right]);
+  const g = svg.append("g");
+  g.append("g").attr("class", "axis").attr("transform", `translate(0,${height - m.bottom})`)
+    .call(d3.axisBottom(x).ticks(5).tickSizeOuter(0));
+  g.append("g").attr("class", "axis").attr("transform", `translate(${m.left},0)`)
+    .call(d3.axisLeft(y).tickSizeOuter(0));
+  g.selectAll(".axis text").attr("fill", "#9aa3b2");
+  g.selectAll(".axis line, .axis path").attr("stroke", "#2a3140");
+  data.forEach(d => {
+    const struct = Math.max(0, d.structure);
+    g.append("rect")
+      .attr("x", x(0)).attr("y", y(d.short))
+      .attr("width", Math.max(x(struct) - x(0), 1))
+      .attr("height", y.bandwidth() * 0.55)
+      .attr("fill", STYLE_COLOR[d.short] || "#888");
+    g.append("rect")
+      .attr("x", x(0)).attr("y", y(d.short) + y.bandwidth() * 0.55)
+      .attr("width", Math.max(x(d.magnitudeShare) - x(0), 1))
+      .attr("height", y.bandwidth() * 0.35)
+      .attr("fill", "none")
+      .attr("stroke", STYLE_COLOR[d.short] || "#888")
+      .attr("stroke-width", 1.5);
+    g.append("text").attr("x", x(1) - 4).attr("y", y(d.short) + y.bandwidth() * 0.35)
+      .attr("text-anchor", "end").attr("fill", "#9aa3b2").attr("font-size", 10)
+      .text(`struct ${nf.format(d.structure)} · mag ${nf.format(d.magnitudeShare)}`);
+  });
+  g.append("text").attr("x", m.left).attr("y", 12).attr("fill", "#9aa3b2").attr("font-size", 10)
+    .text(`Filled = structure corr · Outline = magnitude share (vs ${sortMetric})`);
+}
+
+function redraw() {
+  renderStyleChips();
+  Object.keys(graphHandles).forEach(k => delete graphHandles[k]);
+  const view = currentView();
+  current = view;
+  const title = document.getElementById("net-title");
+  const hint = document.getElementById("net-hint");
+  if (!view) {
+    title.textContent = "Networks";
+    hint.textContent = "Select at least one Style.";
+    METRICS.forEach(m => d3.select(`#network-${m.key}`).selectAll("*").remove());
+    document.getElementById("contrib-wrap").hidden = true;
+    document.getElementById("detail").innerHTML = '<div class="empty">Select styles.</div>';
+    return;
+  }
+  if (view.mode === "single") {
+    title.textContent = `Networks · ${view.styles[0].short}`;
+    hint.textContent = `${view.styles[0].full}. Three metrics side by side · one shared node selection.`;
+  } else {
+    title.textContent = `Networks · average of ${view.styles.length} Styles`;
+    hint.textContent = `Mean pairwise distances across: ${view.styles.map(s => s.short).join(", ")}.`;
+  }
+  selectedNodeId = null;
+  selectedEdge = null;
+  METRICS.forEach(m => drawOneNetwork(`network-${m.key}`, m.key, view));
+  applySelection();
+  drawContrib(view);
+  document.getElementById("detail").innerHTML = '<div class="empty">Click a node or edge.</div>';
+}
+
+document.getElementById("styles-all").onclick = () => {
+  DATA.styles.forEach(s => { styleOn[s.short] = true; });
+  redraw();
+};
+document.getElementById("styles-none").onclick = () => {
+  DATA.styles.forEach(s => { styleOn[s.short] = false; });
+  redraw();
+};
+window.addEventListener("resize", () => redraw());
+redraw();
+</script>
+</body>
+</html>

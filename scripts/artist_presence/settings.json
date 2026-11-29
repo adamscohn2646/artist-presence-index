@@ -1,0 +1,104 @@
+{
+  "model": "krea_2_turbo_i8x.ckpt",
+  "lora_file": "krea2_textfusion_refusal_reduction_lora_f16.ckpt",
+  "lora_version": "krea_2",
+  "lora_weight": 1.56,
+  "seed": 3007895901,
+  "seed_u32": 3007895901,
+  "width": 1024,
+  "height": 576,
+  "cfg": 1.0,
+  "shift": 3.0,
+  "steps": 8,
+  "cli": "draw-things-cli",
+  "backend": "http",
+  "api_base_url": "http://127.0.0.1:7860",
+  "artists": [
+    "Larry Elmore",
+    "Keith Parkinson",
+    "Jeff Easley",
+    "Clyde Caldwell",
+    "David Deitrick",
+    "Chris Foss",
+    "David Trampier",
+    "Frank Frazetta"
+  ],
+  "styles": [
+    {
+      "name": "Science Fiction Illustration",
+      "slug": "science_fiction_illustration",
+      "generate": false,
+      "existing_export": "exports/TurboArtistTest"
+    },
+    {
+      "name": "Fantasy Illustration",
+      "slug": "fantasy_illustration",
+      "generate": false
+    },
+    {
+      "name": "Fantasy Illustration, Black and White line art",
+      "slug": "fantasy_illustration_bw_line_art",
+      "generate": false
+    },
+    {
+      "name": "Science Fiction Illustration, Black and White line art",
+      "slug": "science_fiction_illustration_bw_line_art",
+      "generate": false
+    },
+    {
+      "name": "Pulp Fantasy Illustration",
+      "slug": "pulp_fantasy_illustration",
+      "generate": false
+    },
+    {
+      "name": "Dark Fantasy Illustration",
+      "slug": "dark_fantasy_illustration",
+      "generate": false
+    },
+    {
+      "name": "High Fantasy Illustration",
+      "slug": "high_fantasy_illustration",
+      "generate": false
+    },
+    {
+      "name": "Fairytale Fantasy Illustration",
+      "slug": "fairytale_fantasy_illustration",
+      "generate": false
+    },
+    {
+      "name": "Fairy Fantasy Illustration",
+      "slug": "fairy_fantasy_illustration",
+      "generate": false
+    },
+    {
+      "name": "Dragon Fantasy Illustration",
+      "slug": "dragon_fantasy_illustration",
+      "generate": false
+    },
+    {
+      "name": "Heroic Fantasy Illustration",
+      "slug": "heroic_fantasy_illustration",
+      "generate": false
+    },
+    {
+      "name": "Medieval Fantasy Illustration",
+      "slug": "medieval_fantasy_illustration",
+      "generate": false
+    },
+    {
+      "name": "Mythic Fantasy Illustration",
+      "slug": "mythic_fantasy_illustration",
+      "generate": false
+    }
+  ],
+  "exports_root": "exports/ArtistPresenceIndex",
+  "reports_root": "reports",
+  "notes": {
+    "cfg": "1.0 \u2014 Krea Turbo default",
+    "shift": "3.0 \u2014 Krea Turbo default (stored as f66=3.0 in app)",
+    "lora_weight": "1.56 \u2014 matches app TurboArtistTest / Verification metadata",
+    "seed": "3007895901 \u2014 single UInt32 seed; sent on every HTTP request",
+    "backend": "http \u2014 Draw Things app API Server (Protocol HTTP, port 7860 \u2014 not gRPC). Lock model/LoRA/CFG/Shift/sampler/Seed Mode in the UI; script mirrors curated /options keys and overrides prompt+seed.",
+    "prompts": "Exact strings; Title Case Style tags with comma where noted. No trailing period."
+  }
+}
