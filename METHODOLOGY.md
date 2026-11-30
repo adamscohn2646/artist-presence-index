@@ -1,16 +1,18 @@
 # Artist Presence Index — locked methodology
 
 **Checkpoint date:** 2026-11-29  
-**Protocol version:** `1.0.0`
+**Protocol version:** `2.0.0`
 
 This document freezes the measurement stack used for the checked-in image set and HTML explorers. Changing any locked control creates a **new** protocol version.
 
+**v1.0.0** (git tag `v1.0.0`, archive `exports/ArtistPresenceIndex/_archive_v1_name_first/`) used name-first prompts `{Artist} {Style}`. Protocol **2.0.0** switches name-on to `{Style} by {Artist}` to reduce name-as-subject / portrait collapse; Style-only baselines are unchanged.
+
 ## Question
 
-Under a fixed diffusion stack and **one shared seed**, how much does prefixing an artist name change a Style-only render?
+Under a fixed diffusion stack and **one shared seed**, how much does attributing a Style render to an artist change the image?
 
 - **Baseline prompt:** `{Style}`
-- **Name-on prompt:** `{Artist} {Style}`
+- **Name-on prompt:** `{Style} by {Artist}`
 - Exact strings. Title Case. No trailing period.
 
 ## Locked generation stack
@@ -35,11 +37,11 @@ Authoritative machine-readable copy: `scripts/artist_presence/settings.json`.
 
 Generation script: `scripts/artist_presence/run_batch.py` — reads live `GET /sdapi/v1/options`, keeps curated keys, overrides **prompt** + **seed**, `POST /sdapi/v1/txt2img`.
 
-## Roster (v1.0.0)
+## Roster (v2.0.0)
 
 **Artists (16):** Larry Elmore, Keith Parkinson, Jeff Easley, Clyde Caldwell, David Deitrick, Chris Foss, David Trampier, Frank Frazetta, Richard Powers, Paul Lehr, Frank Kelly Freas, Ed Emshwiller, John Schoenherr, Barbara Remington, Jack Gaughan, Greg Hildebrandt.
 
-**Styles:** see `settings.json` (`science_fiction_illustration` … `mythic_fantasy_illustration`). All Style batches live under `exports/ArtistPresenceIndex/{slug}/` (SF color seeded from the original TurboArtistTest set; wave-2 artists appended).
+**Styles:** see `settings.json` (`science_fiction_illustration` … `mythic_fantasy_illustration`). All Style batches live under `exports/ArtistPresenceIndex/{slug}/`.
 
 ## Scoring (vs Style baseline)
 
@@ -74,8 +76,9 @@ Install from `requirements.txt`. CLIP / LPIPS weights download from their upstre
 
 | Path | Role |
 |---|---|
-| `exports/ArtistPresenceIndex/{slug}/` | Baseline + name-on PNGs + `scores.json` |
-| `exports/TurboArtistTest/` | SF color JPEG set |
+| `exports/ArtistPresenceIndex/{slug}/` | Baseline + name-on PNGs + `scores.json` (v2 live) |
+| `exports/ArtistPresenceIndex/_archive_v1_name_first/` | Frozen v1.0.0 name-on set (gitignored) |
+| `exports/TurboArtistTest/` | Historical SF color JPEG set (pre-index) |
 | `exports/ArtistPresenceIndex/pairwise_network.json` | Network matrices |
 | `reports/ArtistPresenceExplorer.html` | Rankings / heatmaps / filters |
 | `reports/ArtistPresenceNetwork.html` | Three-metric style network |

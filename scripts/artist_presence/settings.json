@@ -107,7 +107,9 @@
     "lora_weight": "1.56 \u2014 matches app TurboArtistTest / Verification metadata",
     "seed": "3007895901 \u2014 single UInt32 seed; sent on every HTTP request",
     "backend": "http \u2014 Draw Things app API Server (Protocol HTTP, port 7860 \u2014 not gRPC). Lock model/LoRA/CFG/Shift/sampler/Seed Mode in the UI; script mirrors curated /options keys and overrides prompt+seed.",
-    "prompts": "Exact strings; Title Case Style tags with comma where noted. No trailing period.",
-    "wave2": "2026-11-29 \u2014 added Powers, Lehr, Freas, Emshwiller, Schoenherr, Remington, Gaughan, Hildebrandt (50s\u201370s paperback / calendar poles)."
-  }
+    "prompts": "Exact strings; Title Case Style tags with comma where noted. No trailing period. Baseline = {Style}; name-on = {Style} by {Artist} (protocol v2.0.0).",
+    "wave2": "2026-11-29 \u2014 added Powers, Lehr, Freas, Emshwiller, Schoenherr, Remington, Gaughan, Hildebrandt (50s\u201370s paperback / calendar poles).",
+    "protocol_v2": "2026-11-29 \u2014 prompt form bump to {Style} by {Artist}; v1 name-first set archived under _archive_v1_name_first; git tag v1.0.0."
+  },
+  "protocol_version": "2.0.0"
 }

@@ -1,6 +1,6 @@
 # Artist Presence Index
 
-Measure how much an artist **name** changes a Style render under a **locked** Krea Turbo stack (same seed, Draw Things HTTP API).
+Measure how much an artist **name** changes a Style render under a **locked** Krea Turbo stack (same seed, Draw Things HTTP API). Protocol **v2.0.0** uses `{Style} by {Artist}` (v1 name-first is archived / tagged `v1.0.0`).
 
 - **Explorer:** [`reports/ArtistPresenceExplorer.html`](reports/ArtistPresenceExplorer.html)
 - **Style network (CLIP / LPIPS / MAD):** [`reports/ArtistPresenceNetwork.html`](reports/ArtistPresenceNetwork.html)
@@ -55,7 +55,7 @@ Artist image filenames are `{index:02d}_{ArtistSlug}__name_on.png` under each St
 }
 ```
 
-2. Keep prompts exact: baseline = `name`, name-on = `{Artist} {name}`.
+2. Keep prompts exact: baseline = `name`, name-on = `{name} by {Artist}` (protocol v2).
 3. Run the same generate → score → pairwise → `build_explorer` → `build_network` commands as above.
 4. Set `"generate": false` after images are on disk so later `--force` runs do not regenerate everything.
 

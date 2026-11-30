@@ -34,7 +34,7 @@ def style_slug_token(style_name: str) -> str:
 def prompt_for(artist: str | None, style: str) -> str:
     if artist is None:
         return style
-    return f"{artist} {style}"
+    return f"{style} by {artist}"
 
 
 def baseline_filename(style_name: str) -> str:

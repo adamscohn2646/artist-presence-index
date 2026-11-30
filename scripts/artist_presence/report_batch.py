@@ -36,7 +36,7 @@ def write_notes(settings: dict, scores_by_slug: dict[str, dict]) -> Path:
         f"**Seed (u32):** `{settings['seed_u32']}` (full `{settings['seed']}`)  ",
         f"**CFG:** {settings['cfg']} · **Shift:** {settings['shift']} · **Steps:** {settings['steps']} · "
         f"**Size:** {settings['width']}×{settings['height']}  ",
-        "**Prompt form:** `{Artist} {Style}` vs Style-only baseline  ",
+        "**Prompt form:** `{Style} by {Artist}` vs Style-only baseline  ",
         "",
         "Δ = `0.5*(1−SSIM) + 0.5*clip(MAD/0.25, 0, 1)`",
         "",
@@ -129,7 +129,7 @@ export default function ArtistPresenceTurboStyles() {{
           krea_2_turbo · CFG {settings["cfg"]} · Shift {settings["shift"]} · Steps {settings["steps"]} · seed_u32 {settings["seed_u32"]}
         </Text>
         <Text tone="secondary" size="small">
-          Δ = 0.5×(1−SSIM) + 0.5×clip(MAD/0.25, 0, 1) · prompt form {"{Artist} {Style}"}
+          Δ = 0.5×(1−SSIM) + 0.5×clip(MAD/0.25, 0, 1) · prompt form {"{Style} by {Artist}"}
         </Text>
       </Stack>
 

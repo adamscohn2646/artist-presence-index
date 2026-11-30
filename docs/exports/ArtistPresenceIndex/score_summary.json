@@ -1,93 +1,93 @@
 [
   {
     "slug": "science_fiction_illustration",
-    "top": "Richard Powers",
+    "top": "Frank Kelly Freas",
     "n": 16,
-    "top_clip_pull": 0.027062,
-    "top_lpips": 0.5532
+    "top_clip_pull": 0.046934,
+    "top_lpips": 0.537414
   },
   {
     "slug": "fantasy_illustration",
-    "top": "Richard Powers",
+    "top": "Frank Frazetta",
     "n": 16,
-    "top_clip_pull": 0.032294,
-    "top_lpips": 0.554993
+    "top_clip_pull": 0.081711,
+    "top_lpips": 0.550231
   },
   {
     "slug": "fantasy_illustration_bw_line_art",
-    "top": "Barbara Remington",
+    "top": "David Deitrick",
     "n": 16,
-    "top_clip_pull": 0.009794,
-    "top_lpips": 0.587536
+    "top_clip_pull": 0.061084,
+    "top_lpips": 0.587021
   },
   {
     "slug": "science_fiction_illustration_bw_line_art",
     "top": "Keith Parkinson",
     "n": 16,
-    "top_clip_pull": 0.006277,
-    "top_lpips": 0.585802
+    "top_clip_pull": 0.036264,
+    "top_lpips": 0.577638
   },
   {
     "slug": "pulp_fantasy_illustration",
-    "top": "Barbara Remington",
+    "top": "Frank Kelly Freas",
     "n": 16,
-    "top_clip_pull": 0.026402,
-    "top_lpips": 0.542394
+    "top_clip_pull": 0.033385,
+    "top_lpips": 0.531877
   },
   {
     "slug": "dark_fantasy_illustration",
-    "top": "Larry Elmore",
+    "top": "Frank Frazetta",
     "n": 16,
-    "top_clip_pull": -0.013915,
-    "top_lpips": 0.463648
+    "top_clip_pull": 0.049316,
+    "top_lpips": 0.42311
   },
   {
     "slug": "high_fantasy_illustration",
-    "top": "Chris Foss",
+    "top": "Frank Frazetta",
     "n": 16,
-    "top_clip_pull": -0.008679,
-    "top_lpips": 0.536361
+    "top_clip_pull": 0.036007,
+    "top_lpips": 0.539231
   },
   {
     "slug": "fairytale_fantasy_illustration",
-    "top": "Keith Parkinson",
+    "top": "Frank Frazetta",
     "n": 16,
-    "top_clip_pull": -0.0148,
-    "top_lpips": 0.502806
+    "top_clip_pull": 0.09277,
+    "top_lpips": 0.597743
   },
   {
     "slug": "fairy_fantasy_illustration",
-    "top": "Clyde Caldwell",
+    "top": "Frank Frazetta",
     "n": 16,
-    "top_clip_pull": -0.012762,
-    "top_lpips": 0.468886
+    "top_clip_pull": 0.114977,
+    "top_lpips": 0.442657
   },
   {
     "slug": "dragon_fantasy_illustration",
-    "top": "Jeff Easley",
+    "top": "Clyde Caldwell",
     "n": 16,
-    "top_clip_pull": -0.034607,
-    "top_lpips": 0.60263
+    "top_clip_pull": -0.003876,
+    "top_lpips": 0.576121
   },
   {
     "slug": "heroic_fantasy_illustration",
     "top": "Frank Kelly Freas",
     "n": 16,
-    "top_clip_pull": 0.05756,
-    "top_lpips": 0.57636
+    "top_clip_pull": 0.051727,
+    "top_lpips": 0.508215
   },
   {
     "slug": "medieval_fantasy_illustration",
-    "top": "Keith Parkinson",
+    "top": "Frank Frazetta",
     "n": 16,
-    "top_clip_pull": -0.047187,
-    "top_lpips": 0.561825
+    "top_clip_pull": 0.055539,
+    "top_lpips": 0.608403
   },
   {
     "slug": "mythic_fantasy_illustration",
     "top": "Frank Kelly Freas",
     "n": 16,
-    "top_clip_pull": 0.001561,
-    "top_lpips": 0.523328
+    "top_clip_pull": 0.032563,
+    "top_lpips": 0.56454
   }
 ]

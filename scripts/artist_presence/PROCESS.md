@@ -7,7 +7,7 @@ Canonical lock: [`../../METHODOLOGY.md`](../../METHODOLOGY.md) · roster: `setti
 ## 1. Prompts
 
 - Baseline: `{Style}`
-- Name-on: `{Artist} {Style}`
+- Name-on: `{Style} by {Artist}` (protocol **v2.0.0**; v1 was `{Artist} {Style}`)
 - Exact strings. Title Case. No trailing period.
 - Artists + Styles: `settings.json`
 
@@ -32,7 +32,7 @@ Script: `run_batch.py` — copies curated `/options` keys, overrides prompt + se
 Per Style: 1 baseline + 1 name-on per artist.
 
 - Exports: `exports/ArtistPresenceIndex/{style_slug}/`
-- SF color may reuse `exports/TurboArtistTest` (`generate: false` in settings)
+- Baselines are Style-only and reusable across protocol prompt bumps; name-on images must be regenerated when the name-on form changes.
 
 ## 4. Score
 
