@@ -16,11 +16,12 @@ Repo docs (open as files, not a live page): [`METHODOLOGY.md`](METHODOLOGY.md) Â
 ```bash
 python3 scripts/artist_presence/score_batch.py
 python3 scripts/artist_presence/pairwise_distances.py
-python3 scripts/artist_presence/build_explorer.py
-python3 scripts/artist_presence/build_network.py
+python3 scripts/artist_presence/build_explorer.py   # syncs docs/reports
+python3 scripts/artist_presence/build_network.py    # syncs docs/reports
+python3 scripts/artist_presence/publish_site.py     # full docs/ (needed after new images)
 ```
 
-Open the two HTML files under `reports/` in a browser (file:// or a local static server).
+`build_*` keeps `docs/reports/` aligned with `reports/`. Full `publish_site.py` also mirrors images into `docs/exports/` for Pages. Open the live hub or local `reports/` HTML.
 
 ## Add a new artist
 
@@ -36,7 +37,7 @@ python3 scripts/artist_presence/score_batch.py
 python3 scripts/artist_presence/pairwise_distances.py
 python3 scripts/artist_presence/build_explorer.py
 python3 scripts/artist_presence/build_network.py
-python3 scripts/artist_presence/publish_site.py   # optional, for hosting
+python3 scripts/artist_presence/publish_site.py   # full docs/ image mirror for Pages
 ```
 
 Artist image filenames are `{index:02d}_{ArtistSlug}__name_on.png` under each Style folder. Indices follow the order in `settings.json`.

@@ -48,13 +48,16 @@ Extended metrics: LPIPS, CLIP distance / artist-pull, region MAD, hue/palette, e
 
 ```bash
 python3 scripts/artist_presence/pairwise_distances.py
-python3 scripts/artist_presence/build_explorer.py
-python3 scripts/artist_presence/build_network.py
-python3 scripts/artist_presence/publish_site.py   # optional hosting tree
+python3 scripts/artist_presence/build_explorer.py   # also syncs docs/reports HTML
+python3 scripts/artist_presence/build_network.py    # also syncs docs/reports HTML
+python3 scripts/artist_presence/publish_site.py     # full docs/ rebuild (images + HTML)
 ```
+
+`build_explorer` / `build_network` always copy their HTML into `docs/reports/` so Pages cannot lag. After regenerating images (or hand-editing HTML), run full `publish_site.py` (or `run_all.sh`) so `docs/exports/` matches too. Hand HTML edits: `python3 scripts/artist_presence/publish_site.py --html-only`.
 
 - `reports/ArtistPresenceExplorer.html`
 - `reports/ArtistPresenceNetwork.html` (sidebar image pairs; sort by the metric graph you click)
+- Live: https://adamscohn2646.github.io/artist-presence-index/
 
 ## 6. Add artist or Style
 

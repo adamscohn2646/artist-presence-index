@@ -15,6 +15,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import load_settings, project_path, style_dir, style_short
+from publish_site import publish
 
 ROOT = project_path()
 HTML = ROOT / "reports" / "ArtistPresenceExplorer.html"
@@ -376,7 +377,10 @@ def main() -> None:
     html = replace_style_color(html)
     HTML.write_text(html)
     print(f"Wrote DATA styles={len(data['styles'])} records={len(data['records'])}")
+    # Keep GitHub Pages tree in lockstep with reports/ (HTML/DATA only).
+    publish(html_only=True, quiet=False)
 
 
 if __name__ == "__main__":
     main()
+

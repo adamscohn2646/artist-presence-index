@@ -10,9 +10,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import load_settings, project_path
+from publish_site import publish
 
 HTML = project_path("reports", "ArtistPresenceNetwork.html")
 JSON_PATH = project_path("exports", "ArtistPresenceIndex", "pairwise_network.json")
+
 
 
 def inject_data(html: str, data: dict) -> str:
@@ -46,7 +48,10 @@ def main() -> None:
     html = HTML.read_text()
     HTML.write_text(inject_data(html, data))
     print("Wrote", HTML)
+    # Keep GitHub Pages tree in lockstep with reports/ (HTML/DATA only).
+    publish(html_only=True, quiet=False)
 
 
 if __name__ == "__main__":
     main()
+
