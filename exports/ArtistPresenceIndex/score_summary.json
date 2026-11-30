@@ -24,7 +24,7 @@
     "slug": "science_fiction_illustration_bw_line_art",
     "top": "Keith Parkinson",
     "n": 16,
-    "top_clip_pull": 0.036264,
+    "top_clip_pull": 0.036263,
     "top_lpips": 0.577638
   },
   {
@@ -94,14 +94,14 @@
     "slug": "abstract_painting",
     "top": "Frank Kelly Freas",
     "n": 16,
-    "top_clip_pull": 0.002958,
+    "top_clip_pull": 0.002959,
     "top_lpips": 0.552046
   },
   {
     "slug": "figure_drawing",
     "top": "Frank Frazetta",
     "n": 16,
-    "top_clip_pull": 0.124731,
+    "top_clip_pull": 0.12473,
     "top_lpips": 0.576404
   },
   {

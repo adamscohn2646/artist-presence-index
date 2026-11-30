@@ -1,5 +1,6 @@
 # Scoring / network metrics (Apple Silicon / CPU torch builds OK)
 numpy>=2.0
+scipy>=1.11
 Pillow>=10.0
 opencv-python-headless>=4.8
 torch>=2.2
@@ -7,5 +8,4 @@ torchvision>=0.17
 lpips>=0.1.4
 transformers>=4.40
 
-# HTTP client for Draw Things (stdlib urllib is enough; requests optional)
-requests>=2.31
+# Draw Things HTTP client uses stdlib urllib (no extra HTTP library required).

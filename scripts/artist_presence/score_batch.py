@@ -15,15 +15,16 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (
-    artist_filename,
-    baseline_filename,
+    find_artist_image,
+    find_baseline,
     load_settings,
     project_path,
-    slugify_artist,
+    resolve_batch_dir,
     style_dir,
     write_json,
 )
-from extra_metrics import TorchMetricModels, score_extended
+from extra_metrics import ImageFeatures, TorchMetricModels, score_extended
+from pairwise_distances import run_pairwise
 
 
 def load_rgb(path: Path) -> np.ndarray:
@@ -35,6 +36,10 @@ def ssim_gray(a: np.ndarray, b: np.ndarray) -> float:
     """Structural similarity on luminance (numpy-only)."""
     la = 0.299 * a[:, :, 0] + 0.587 * a[:, :, 1] + 0.114 * a[:, :, 2]
     lb = 0.299 * b[:, :, 0] + 0.587 * b[:, :, 1] + 0.114 * b[:, :, 2]
+    return ssim_luminance(la, lb)
+
+
+def ssim_luminance(la: np.ndarray, lb: np.ndarray) -> float:
     c1 = (0.01) ** 2
     c2 = (0.03) ** 2
     mu_a = float(la.mean())
@@ -60,8 +65,14 @@ def score_pair(
     *,
     base_key: str | None = None,
     image_key: str | None = None,
+    feat_base: ImageFeatures | None = None,
+    feat_img: ImageFeatures | None = None,
 ) -> dict:
-    ssim = ssim_gray(baseline, image)
+    if feat_base is None:
+        feat_base = ImageFeatures.compute(baseline)
+    if feat_img is None:
+        feat_img = ImageFeatures.compute(image)
+    ssim = ssim_luminance(feat_base.gray, feat_img.gray)
     mad = float(np.mean(np.abs(image - baseline)))
     inv = 1.0 - ssim
     out = {
@@ -78,51 +89,11 @@ def score_pair(
             models,
             base_key=base_key,
             image_key=image_key,
+            feat_base=feat_base,
+            feat_img=feat_img,
         )
     )
     return out
-
-
-def resolve_batch_dir(settings: dict, style: dict) -> Path:
-    if style.get("existing_export"):
-        return project_path(style["existing_export"])
-    return style_dir(settings, style["slug"])
-
-
-def find_baseline(batch_dir: Path, style_name: str) -> Path:
-    preferred = batch_dir / baseline_filename(style_name)
-    if preferred.exists():
-        return preferred
-    for name in (
-        "02_baselineA__ScienceFictionIllustration.jpg",
-        "00_baseline.jpg",
-        "00_baseline.png",
-    ):
-        p = batch_dir / name
-        if p.exists():
-            return p
-    matches = sorted(batch_dir.glob("*baseline*.*"))
-    matches = [p for p in matches if p.suffix.lower() in {".jpg", ".jpeg", ".png"}]
-    if matches:
-        return matches[0]
-    raise FileNotFoundError(f"no baseline in {batch_dir}")
-
-
-def find_artist_image(batch_dir: Path, index: int, artist: str) -> Path | None:
-    direct = batch_dir / artist_filename(index, artist)
-    if direct.exists():
-        return direct
-    slug = slugify_artist(artist)
-    for pattern in (
-        f"*_{slug}__name_on.png",
-        f"*_{slug}__name_on.jpg",
-        f"*{slug}*name_on*.png",
-        f"*{slug}*name_on*.jpg",
-    ):
-        matches = sorted(batch_dir.glob(pattern))
-        if matches:
-            return matches[0]
-    return None
 
 
 CSV_FIELDS = [
@@ -155,6 +126,8 @@ def score_style(
     settings: dict,
     style: dict,
     models: TorchMetricModels | None,
+    *,
+    loaded_rgbs_out: dict[str, np.ndarray] | None = None,
 ) -> dict:
     batch_dir = resolve_batch_dir(settings, style)
     if not batch_dir.exists():
@@ -162,6 +135,10 @@ def score_style(
     baseline_path = find_baseline(batch_dir, style["name"])
     baseline = load_rgb(baseline_path)
     base_key = str(baseline_path.resolve())
+    feat_base = ImageFeatures.compute(baseline)
+    if loaded_rgbs_out is not None:
+        loaded_rgbs_out[base_key] = baseline
+
     rows = []
     for i, artist in enumerate(settings["artists"], start=1):
         path = find_artist_image(batch_dir, i, artist)
@@ -175,13 +152,20 @@ def score_style(
                 }
             )
             continue
+        image_key = str(path.resolve())
+        image = load_rgb(path)
+        if loaded_rgbs_out is not None:
+            loaded_rgbs_out[image_key] = image
+        feat_img = ImageFeatures.compute(image)
         metrics = score_pair(
             baseline,
-            load_rgb(path),
+            image,
             artist,
             models,
             base_key=base_key,
-            image_key=str(path.resolve()),
+            image_key=image_key,
+            feat_base=feat_base,
+            feat_img=feat_img,
         )
         rows.append(
             {
@@ -246,6 +230,11 @@ def main() -> None:
         action="store_true",
         help="Skip CLIP/LPIPS (classical metrics only).",
     )
+    parser.add_argument(
+        "--with-pairwise",
+        action="store_true",
+        help="Also build pairwise_network.json in the same Torch session (reuses cached embeds & tensors).",
+    )
     args = parser.parse_args()
     settings = load_settings()
     styles = settings["styles"]
@@ -267,7 +256,8 @@ def main() -> None:
             by_slug = {}
 
     for style in styles:
-        payload = score_style(settings, style, models)
+        preloaded: dict[str, np.ndarray] | None = {} if (args.with_pairwise and models is not None) else None
+        payload = score_style(settings, style, models, loaded_rgbs_out=preloaded)
         top = payload["rows"][0] if payload["rows"] else None
         by_slug[style["slug"]] = {
             "slug": style["slug"],
@@ -291,6 +281,14 @@ def main() -> None:
             )
             + extra
         )
+        if args.with_pairwise and models is not None:
+            run_pairwise(
+                settings,
+                [style],
+                models,
+                partial=True,
+                preloaded_by_slug={style["slug"]: preloaded} if preloaded is not None else None,
+            )
 
     # Stable order = settings roster; append any orphan summary rows last.
     summary = []

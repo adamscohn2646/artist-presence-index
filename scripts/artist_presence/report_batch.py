@@ -32,7 +32,7 @@ def write_notes(settings: dict, scores_by_slug: dict[str, dict]) -> Path:
     lines = [
         "# Artist Presence Index — Turbo Style suite",
         "",
-        "**Model:** `krea_2_turbo_i8x.ckpt` + textfusion refusal LoRA  ",
+        f"**Model:** `{settings['model']}` + textfusion refusal LoRA  ",
         f"**Seed (u32):** `{settings['seed_u32']}` (full `{settings['seed']}`)  ",
         f"**CFG:** {settings['cfg']} · **Shift:** {settings['shift']} · **Steps:** {settings['steps']} · "
         f"**Size:** {settings['width']}×{settings['height']}  ",
@@ -43,6 +43,8 @@ def write_notes(settings: dict, scores_by_slug: dict[str, dict]) -> Path:
     ]
 
     for style in settings["styles"]:
+        if style["slug"] not in scores_by_slug:
+            continue
         payload = scores_by_slug[style["slug"]]
         lines.append(f"## {style['name']}")
         lines.append("")
@@ -62,6 +64,8 @@ def write_notes(settings: dict, scores_by_slug: dict[str, dict]) -> Path:
     lines.append("| Style | #1 | #2 | #3 | Weakest |")
     lines.append("|-------|----|----|----|---------|")
     for style in settings["styles"]:
+        if style["slug"] not in scores_by_slug:
+            continue
         rows = scores_by_slug[style["slug"]]["rows"]
         if len(rows) < 3:
             continue
@@ -82,9 +86,10 @@ def write_canvas(settings: dict, scores_by_slug: dict[str, dict]) -> Path:
     canvas_dir.mkdir(parents=True, exist_ok=True)
     path = canvas_dir / "artist-presence-turbo-styles.canvas.tsx"
 
-    # Embed data inline
     style_blocks = []
     for style in settings["styles"]:
+        if style["slug"] not in scores_by_slug:
+            continue
         payload = scores_by_slug[style["slug"]]
         rows_js = ",\n".join(
             "      ["
@@ -114,6 +119,7 @@ def write_canvas(settings: dict, scores_by_slug: dict[str, dict]) -> Path:
   }}"""
         )
 
+    prompt_form = "{Style} by {Artist}"
     content = f"""import {{ BarChart, Card, CardBody, CardHeader, H1, H2, Stack, Table, Text }} from "cursor/canvas";
 
 const styles = [
@@ -129,7 +135,7 @@ export default function ArtistPresenceTurboStyles() {{
           krea_2_turbo · CFG {settings["cfg"]} · Shift {settings["shift"]} · Steps {settings["steps"]} · seed_u32 {settings["seed_u32"]}
         </Text>
         <Text tone="secondary" size="small">
-          Δ = 0.5×(1−SSIM) + 0.5×clip(MAD/0.25, 0, 1) · prompt form {"{Style} by {Artist}"}
+          Δ = 0.5×(1−SSIM) + 0.5×clip(MAD/0.25, 0, 1) · prompt form {{{json.dumps(prompt_form)}}}
         </Text>
       </Stack>
 
@@ -168,17 +174,18 @@ export default function ArtistPresenceTurboStyles() {{
     return path
 
 
-def write_scatter_html(settings: dict, scores_by_slug: dict[str, dict]) -> Path:
-    """Write a multi-style scatter fragment into the agent store visualizations folder."""
-    store = Path.home() / (
-        "Library/Application Support/Cursor/AgentStores/"
-        "cursor_agent_stores/e6d75089-31b0-419b-aba1-9f29272fc988/files/visualizations"
-    )
-    store.mkdir(parents=True, exist_ok=True)
-    path = store / "artist-presence-turbo-style-scatters.html"
+def write_scatter_html(
+    settings: dict,
+    scores_by_slug: dict[str, dict],
+    out_path: Path,
+) -> Path:
+    """Write a multi-style scatter HTML fragment to an explicit project-local or user path."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
 
     panels = []
     for style in settings["styles"]:
+        if style["slug"] not in scores_by_slug:
+            continue
         payload = scores_by_slug[style["slug"]]
         points = [
             {
@@ -229,7 +236,7 @@ def write_scatter_html(settings: dict, scores_by_slug: dict[str, dict]) -> Path:
         </tr>
 '''
     for style in settings["styles"]
-    if len(scores_by_slug[style["slug"]]["rows"]) >= 3
+    if style["slug"] in scores_by_slug and len(scores_by_slug[style["slug"]]["rows"]) >= 3
 )}
       </tbody>
     </table>
@@ -288,8 +295,8 @@ def write_scatter_html(settings: dict, scores_by_slug: dict[str, dict]) -> Path:
   </script>
 </div>
 """
-    path.write_text(html)
-    return path
+    out_path.write_text(html)
+    return out_path
 
 
 def main() -> None:
@@ -300,6 +307,12 @@ def main() -> None:
         dest="styles",
         help="Style slug (repeatable). Default: all.",
     )
+    parser.add_argument(
+        "--scatter-out",
+        type=Path,
+        default=None,
+        help="Optional output path for the scatter HTML fragment.",
+    )
     args = parser.parse_args()
     settings = load_settings()
     styles = settings["styles"]
@@ -308,7 +321,6 @@ def main() -> None:
         styles = [s for s in styles if s["slug"] in wanted]
 
     scores_by_slug = {s["slug"]: load_scores(settings, s) for s in styles}
-    # Always load all styles that have scores for the suite report when possible
     all_scores = {}
     for s in settings["styles"]:
         p = style_dir(settings, s["slug"]) / "scores.json"
@@ -316,14 +328,14 @@ def main() -> None:
             all_scores[s["slug"]] = json.loads(p.read_text())
     if len(all_scores) == len(settings["styles"]):
         scores_by_slug = all_scores
-        styles = settings["styles"]
 
     notes = write_notes(settings, scores_by_slug)
     canvas = write_canvas(settings, scores_by_slug)
-    scatter = write_scatter_html(settings, scores_by_slug)
     print("NOTES", notes)
     print("CANVAS", canvas)
-    print("SCATTER", scatter)
+    if args.scatter_out is not None:
+        scatter = write_scatter_html(settings, scores_by_slug, args.scatter_out)
+        print("SCATTER", scatter)
 
 
 if __name__ == "__main__":

@@ -516,7 +516,7 @@ export default function ArtistPresenceTurboStyles() {
           krea_2_turbo · CFG 1.0 · Shift 3.0 · Steps 8 · seed_u32 3007895901
         </Text>
         <Text tone="secondary" size="small">
-          Δ = 0.5×(1−SSIM) + 0.5×clip(MAD/0.25, 0, 1) · prompt form {Style} by {Artist}
+          Δ = 0.5×(1−SSIM) + 0.5×clip(MAD/0.25, 0, 1) · prompt form {"{Style} by {Artist}"}
         </Text>
       </Stack>
 

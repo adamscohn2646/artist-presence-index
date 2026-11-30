@@ -1,4 +1,6 @@
-# Artist Presence Index — name-on vs genre baseline
+# Artist Presence Index — name-on vs genre baseline (historical v1.0.0 design note)
+
+> **Historical note:** This document captures the original v1.0.0 protocol (`{Artist} {Style}`, CLI runner, Shift 1.0, starter 8-artist roster). For the current locked **v2.0.0** protocol (`{Style} by {Artist}`, Draw Things HTTP API, Shift 3.0, LoRA 1.56, 16 artists × 21 Styles), see [`METHODOLOGY.md`](../METHODOLOGY.md) and [`scripts/artist_presence/PROCESS.md`](../scripts/artist_presence/PROCESS.md).
 
 **Purpose:** Cheap screen for which artist names actually pull Krea (Raw or Turbo) away from a generic SF-illustration basin. Use before investing in style-body rewrites.
 

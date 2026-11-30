@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from functools import lru_cache
+from dataclasses import dataclass, field
 from typing import Any
 
 import cv2
@@ -11,7 +10,12 @@ import numpy as np
 import torch
 from PIL import Image
 from scipy.optimize import linear_sum_assignment
-from scipy.stats import wasserstein_distance
+
+_PALETTE_LEVELS = np.arange(6, dtype=np.float64) * 51.0
+_PALETTE_GRID = np.stack(
+    np.meshgrid(_PALETTE_LEVELS, _PALETTE_LEVELS, _PALETTE_LEVELS, indexing="ij"),
+    axis=-1,
+).reshape(216, 3)
 
 
 def _device() -> torch.device:
@@ -23,7 +27,9 @@ def _device() -> torch.device:
 
 
 def luminance(rgb: np.ndarray) -> np.ndarray:
-    return 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+    return (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]).astype(
+        np.float32, copy=False
+    )
 
 
 def _norm01(x: np.ndarray) -> np.ndarray:
@@ -51,31 +57,130 @@ def rgb_to_hsv(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return h / 6.0, s, v
 
 
-def foreground_mask(rgb: np.ndarray) -> np.ndarray:
-    """Center-weighted chroma + edge saliency; top ~45% as figure."""
-    h, w = rgb.shape[:2]
-    gray = luminance(rgb)
+def edge_map(rgb: np.ndarray, gray: np.ndarray | None = None) -> np.ndarray:
+    if gray is None:
+        gray = luminance(rgb)
     gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
     gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
-    edges = np.sqrt(gx * gx + gy * gy)
+    return np.sqrt(gx * gx + gy * gy)
+
+
+def foreground_mask(
+    rgb: np.ndarray,
+    *,
+    gray: np.ndarray | None = None,
+    edges: np.ndarray | None = None,
+) -> np.ndarray:
+    """Center-weighted chroma + edge saliency; top ~45% as figure."""
+    h, w = rgb.shape[:2]
+    if edges is None:
+        edges = edge_map(rgb, gray=gray)
     chroma = rgb.max(axis=2) - rgb.min(axis=2)
     yy, xx = np.mgrid[0:h, 0:w]
     dist = np.sqrt(((yy - h / 2) / (h / 2)) ** 2 + ((xx - w / 2) / (w / 2)) ** 2)
     center = np.clip(1.0 - dist, 0.0, 1.0)
-    score = (
-        0.40 * _norm01(chroma)
-        + 0.35 * _norm01(edges)
-        + 0.25 * center
-    )
+    score = 0.40 * _norm01(chroma) + 0.35 * _norm01(edges) + 0.25 * center
     score = cv2.GaussianBlur(score.astype(np.float32), (0, 0), 3)
     thr = float(np.quantile(score, 0.55))
     mask = score >= thr
-    # clean small holes / speckles
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
     mask_u8 = mask.astype(np.uint8) * 255
     mask_u8 = cv2.morphologyEx(mask_u8, cv2.MORPH_CLOSE, k)
     mask_u8 = cv2.morphologyEx(mask_u8, cv2.MORPH_OPEN, k)
     return mask_u8 > 0
+
+
+def _hue_hist(rgb: np.ndarray, bins: int = 36) -> np.ndarray:
+    h, s, v = rgb_to_hsv(rgb)
+    w = (s * v).ravel()
+    hv = (h.ravel() * bins).astype(np.int32) % bins
+    hist = np.bincount(hv, weights=w, minlength=bins).astype(np.float64)
+    total = hist.sum()
+    if total > 0:
+        hist /= total
+    return hist
+
+
+def hue_emd_from_hists(ha: np.ndarray, hb: np.ndarray) -> float:
+    """Exact circular 1D Earth Mover's Distance on uniform [0, 1) hue bins."""
+    if ha.sum() <= 0 or hb.sum() <= 0:
+        return 0.0
+    diff_cdf = np.cumsum(ha - hb)
+    return float(np.mean(np.abs(diff_cdf - np.median(diff_cdf))))
+
+
+def hue_emd(a: np.ndarray, b: np.ndarray) -> float:
+    """Exact circular 1D Wasserstein-1 on saturation*value-weighted hue histograms."""
+    return hue_emd_from_hists(_hue_hist(a), _hue_hist(b))
+
+
+def _palette(rgb: np.ndarray, k: int = 5) -> np.ndarray:
+    """Top-k quantized RGB palette colors via O(N) 216-bin histogram."""
+    q = np.clip((rgb * 255.0).astype(np.int32) // 51, 0, 5)
+    bins = q[:, :, 0] * 36 + q[:, :, 1] * 6 + q[:, :, 2]
+    counts = np.bincount(bins.ravel(), minlength=216)
+    nz = np.flatnonzero(counts)
+    if len(nz) == 0:
+        return np.zeros((1, 3), dtype=np.float64)
+    order = nz[np.argsort(-counts[nz], kind="stable")[:k]]
+    return _PALETTE_GRID[order]
+
+
+def palette_distance_from_palettes(pa: np.ndarray, pb: np.ndarray) -> float:
+    n = max(len(pa), len(pb))
+    if len(pa) < n:
+        pa = np.vstack([pa, np.repeat(pa[:1], n - len(pa), axis=0)])
+    if len(pb) < n:
+        pb = np.vstack([pb, np.repeat(pb[:1], n - len(pb), axis=0)])
+    cost = np.linalg.norm(pa[:, None, :] - pb[None, :, :], axis=2)
+    r, c = linear_sum_assignment(cost)
+    return float(cost[r, c].mean() / (255.0 * np.sqrt(3.0)))
+
+
+def palette_distance(a: np.ndarray, b: np.ndarray) -> float:
+    return palette_distance_from_palettes(_palette(a), _palette(b))
+
+
+def _mass_stats(mask: np.ndarray) -> tuple[float, float, float, float]:
+    h, w = mask.shape
+    if mask.sum() < 16:
+        return 0.5, 0.5, float(mask.mean()), 0.0
+    ys, xs = np.where(mask)
+    bbox = float(((xs.max() - xs.min()) / w) * ((ys.max() - ys.min()) / h))
+    return float(xs.mean() / w), float(ys.mean() / h), float(mask.mean()), bbox
+
+
+@dataclass
+class ImageFeatures:
+    """Cached per-image classical features so baselines/artists are analyzed once."""
+
+    gray: np.ndarray
+    edges: np.ndarray
+    mask: np.ndarray
+    hue_hist: np.ndarray
+    palette: np.ndarray
+    cx: float
+    cy: float
+    fg_area: float
+    bbox_scale: float
+
+    @classmethod
+    def compute(cls, rgb: np.ndarray) -> "ImageFeatures":
+        gray = luminance(rgb)
+        edges = edge_map(rgb, gray=gray)
+        mask = foreground_mask(rgb, gray=gray, edges=edges)
+        cx, cy, fg_area, bbox = _mass_stats(mask)
+        return cls(
+            gray=gray,
+            edges=edges,
+            mask=mask,
+            hue_hist=_hue_hist(rgb),
+            palette=_palette(rgb),
+            cx=cx,
+            cy=cy,
+            fg_area=fg_area,
+            bbox_scale=bbox,
+        )
 
 
 def masked_mad(a: np.ndarray, b: np.ndarray, mask: np.ndarray) -> float:
@@ -84,9 +189,7 @@ def masked_mad(a: np.ndarray, b: np.ndarray, mask: np.ndarray) -> float:
     return float(np.mean(np.abs(a[mask] - b[mask])))
 
 
-def masked_ssim(a: np.ndarray, b: np.ndarray, mask: np.ndarray) -> float:
-    la = luminance(a)
-    lb = luminance(b)
+def masked_ssim_gray(la: np.ndarray, lb: np.ndarray, mask: np.ndarray) -> float:
     if mask.sum() < 64:
         ma = la.ravel()
         mb = lb.ravel()
@@ -105,15 +208,27 @@ def masked_ssim(a: np.ndarray, b: np.ndarray, mask: np.ndarray) -> float:
     return float(num / den)
 
 
-def region_metrics(baseline: np.ndarray, image: np.ndarray) -> dict[str, float]:
-    m0 = foreground_mask(baseline)
-    m1 = foreground_mask(image)
+def masked_ssim(a: np.ndarray, b: np.ndarray, mask: np.ndarray) -> float:
+    return masked_ssim_gray(luminance(a), luminance(b), mask)
+
+
+def region_metrics(
+    baseline: np.ndarray,
+    image: np.ndarray,
+    *,
+    feat_base: ImageFeatures | None = None,
+    feat_img: ImageFeatures | None = None,
+) -> dict[str, float]:
+    m0 = feat_base.mask if feat_base is not None else foreground_mask(baseline)
+    m1 = feat_img.mask if feat_img is not None else foreground_mask(image)
+    la = feat_base.gray if feat_base is not None else luminance(baseline)
+    lb = feat_img.gray if feat_img is not None else luminance(image)
     fg = m0 | m1
     bg = ~fg
     mad_fg = masked_mad(baseline, image, fg)
     mad_bg = masked_mad(baseline, image, bg)
-    inv_fg = 1.0 - masked_ssim(baseline, image, fg)
-    inv_bg = 1.0 - masked_ssim(baseline, image, bg)
+    inv_fg = 1.0 - masked_ssim_gray(la, lb, fg)
+    inv_bg = 1.0 - masked_ssim_gray(la, lb, bg)
     return {
         "mad_fg": round(mad_fg, 6),
         "mad_bg": round(mad_bg, 6),
@@ -125,74 +240,32 @@ def region_metrics(baseline: np.ndarray, image: np.ndarray) -> dict[str, float]:
     }
 
 
-def _hue_hist(rgb: np.ndarray, bins: int = 36) -> tuple[np.ndarray, np.ndarray]:
-    h, s, v = rgb_to_hsv(rgb)
-    # weight by saturation * value so gray doesn't dominate
-    w = (s * v).ravel()
-    hv = (h.ravel() * bins).astype(np.int32) % bins
-    hist = np.bincount(hv, weights=w, minlength=bins).astype(np.float64)
-    if hist.sum() > 0:
-        hist /= hist.sum()
-    centers = (np.arange(bins) + 0.5) / bins
-    return centers, hist
-
-
-def hue_emd(a: np.ndarray, b: np.ndarray) -> float:
-    """1D Wasserstein on sat-weighted hue histograms (circular via 2-period min)."""
-    c, ha = _hue_hist(a)
-    _, hb = _hue_hist(b)
-    # linear EMD on [0,1]
-    d0 = wasserstein_distance(c, c, ha, hb)
-    # shift one histogram by +0.5 modulo for circular approx, take min of a few shifts
-    best = d0
-    for shift in (0.25, 0.5, 0.75):
-        c2 = (c + shift) % 1.0
-        order = np.argsort(c2)
-        d = wasserstein_distance(c, c2[order], ha, hb[order])
-        best = min(best, d)
-    return float(best)
-
-
-def _palette(rgb: np.ndarray, k: int = 5) -> np.ndarray:
-    q = (np.clip(rgb * 255, 0, 255).astype(np.int32) // 51) * 51
-    flat = q.reshape(-1, 3)
-    # count unique
-    uniq, counts = np.unique(flat, axis=0, return_counts=True)
-    order = np.argsort(-counts)[:k]
-    return uniq[order].astype(np.float64)
-
-
-def palette_distance(a: np.ndarray, b: np.ndarray) -> float:
-    pa = _palette(a)
-    pb = _palette(b)
-    # pad to equal length
-    n = max(len(pa), len(pb))
-    if len(pa) < n:
-        pa = np.vstack([pa, np.repeat(pa[:1], n - len(pa), axis=0)])
-    if len(pb) < n:
-        pb = np.vstack([pb, np.repeat(pb[:1], n - len(pb), axis=0)])
-    cost = np.linalg.norm(pa[:, None, :] - pb[None, :, :], axis=2)
-    r, c = linear_sum_assignment(cost)
-    return float(cost[r, c].mean() / (255.0 * np.sqrt(3.0)))
-
-
-def color_distance_metrics(baseline: np.ndarray, image: np.ndarray) -> dict[str, float]:
+def color_distance_metrics(
+    baseline: np.ndarray,
+    image: np.ndarray,
+    *,
+    feat_base: ImageFeatures | None = None,
+    feat_img: ImageFeatures | None = None,
+) -> dict[str, float]:
+    ha = feat_base.hue_hist if feat_base is not None else _hue_hist(baseline)
+    hb = feat_img.hue_hist if feat_img is not None else _hue_hist(image)
+    pa = feat_base.palette if feat_base is not None else _palette(baseline)
+    pb = feat_img.palette if feat_img is not None else _palette(image)
     return {
-        "hue_emd": round(hue_emd(baseline, image), 6),
-        "palette_dist": round(palette_distance(baseline, image), 6),
+        "hue_emd": round(hue_emd_from_hists(ha, hb), 6),
+        "palette_dist": round(palette_distance_from_palettes(pa, pb), 6),
     }
 
 
-def edge_map(rgb: np.ndarray) -> np.ndarray:
-    gray = luminance(rgb).astype(np.float32)
-    gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
-    gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
-    return np.sqrt(gx * gx + gy * gy)
-
-
-def edge_metrics(baseline: np.ndarray, image: np.ndarray) -> dict[str, float]:
-    ea = edge_map(baseline)
-    eb = edge_map(image)
+def edge_metrics(
+    baseline: np.ndarray,
+    image: np.ndarray,
+    *,
+    feat_base: ImageFeatures | None = None,
+    feat_img: ImageFeatures | None = None,
+) -> dict[str, float]:
+    ea = feat_base.edges if feat_base is not None else edge_map(baseline)
+    eb = feat_img.edges if feat_img is not None else edge_map(image)
     thr = float(np.quantile(np.concatenate([ea.ravel(), eb.ravel()]), 0.75))
     dens_a = float((ea > thr).mean())
     dens_b = float((eb > thr).mean())
@@ -205,28 +278,22 @@ def edge_metrics(baseline: np.ndarray, image: np.ndarray) -> dict[str, float]:
     }
 
 
-def _mass_stats(mask: np.ndarray) -> tuple[float, float, float]:
-    h, w = mask.shape
-    if mask.sum() < 16:
-        return 0.5, 0.5, float(mask.mean())
-    ys, xs = np.where(mask)
-    return float(xs.mean() / w), float(ys.mean() / h), float(mask.mean())
-
-
-def composition_metrics(baseline: np.ndarray, image: np.ndarray) -> dict[str, float]:
-    m0 = foreground_mask(baseline)
-    m1 = foreground_mask(image)
-    x0, y0, a0 = _mass_stats(m0)
-    x1, y1, a1 = _mass_stats(m1)
+def composition_metrics(
+    baseline: np.ndarray,
+    image: np.ndarray,
+    *,
+    feat_base: ImageFeatures | None = None,
+    feat_img: ImageFeatures | None = None,
+) -> dict[str, float]:
+    if feat_base is not None:
+        x0, y0, a0, s0 = feat_base.cx, feat_base.cy, feat_base.fg_area, feat_base.bbox_scale
+    else:
+        x0, y0, a0, s0 = _mass_stats(foreground_mask(baseline))
+    if feat_img is not None:
+        x1, y1, a1, s1 = feat_img.cx, feat_img.cy, feat_img.fg_area, feat_img.bbox_scale
+    else:
+        x1, y1, a1, s1 = _mass_stats(foreground_mask(image))
     shift = float(np.hypot(x1 - x0, y1 - y0))
-    # bbox scale from mask extents
-    def bbox_scale(m: np.ndarray) -> float:
-        if m.sum() < 16:
-            return 0.0
-        ys, xs = np.where(m)
-        return float(((xs.max() - xs.min()) / m.shape[1]) * ((ys.max() - ys.min()) / m.shape[0]))
-
-    s0, s1 = bbox_scale(m0), bbox_scale(m1)
     return {
         "centroid_shift": round(shift, 6),
         "fg_area_delta": round(a1 - a0, 6),
@@ -242,18 +309,25 @@ class TorchMetricModels:
     clip_model: Any
     clip_processor: Any
     lpips_fn: Any
-    _text_cache: dict
-    _image_cache: dict
+    _text_cache: dict[str, torch.Tensor] = field(default_factory=dict)
+    _image_cache: dict[str, torch.Tensor] = field(default_factory=dict)
+    _lpips_cache: dict[str, torch.Tensor] = field(default_factory=dict)
 
     @classmethod
     def load(cls) -> "TorchMetricModels":
+        # Deferred optional heavy ML imports so --no-torch runs do not require them.
         from transformers import CLIPModel, CLIPProcessor
         import lpips
 
         device = _device()
         print(f"Loading CLIP + LPIPS on {device}…", flush=True)
-        clip_model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
-        clip_processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+        model_id = "openai/clip-vit-base-patch32"
+        try:
+            clip_model = CLIPModel.from_pretrained(model_id, local_files_only=True)
+            clip_processor = CLIPProcessor.from_pretrained(model_id, local_files_only=True)
+        except OSError:
+            clip_model = CLIPModel.from_pretrained(model_id)
+            clip_processor = CLIPProcessor.from_pretrained(model_id)
         clip_model = clip_model.to(device).eval()
         lpips_fn = lpips.LPIPS(net="alex").to(device).eval()
         return cls(
@@ -261,8 +335,6 @@ class TorchMetricModels:
             clip_model=clip_model,
             clip_processor=clip_processor,
             lpips_fn=lpips_fn,
-            _text_cache={},
-            _image_cache={},
         )
 
     def _pil(self, rgb: np.ndarray) -> Image.Image:
@@ -275,14 +347,10 @@ class TorchMetricModels:
             return self._image_cache[key]
         inputs = self.clip_processor(images=self._pil(rgb), return_tensors="pt")
         pixel_values = inputs["pixel_values"].to(self.device)
-        # Some transformers builds return vision pooling output from
-        # get_image_features; project explicitly for a stable 512-d embed.
         raw = self.clip_model.get_image_features(pixel_values=pixel_values)
         if torch.is_tensor(raw):
             feat = raw
         else:
-            # Newer transformers may return a pooling object; prefer an
-            # already-projected 512-d vector when present.
             pooled = raw.pooler_output
             if pooled.shape[-1] == self.clip_model.visual_projection.out_features:
                 feat = pooled
@@ -331,11 +399,9 @@ class TorchMetricModels:
         ei = self.image_embed(image, image_key)
         cos_img = float((eb * ei).sum().clamp(-1, 1).item())
         clip_dist = 1.0 - cos_img
-        # artist pull: does name-on move closer to the artist text concept?
         ta = self.text_embed(artist)
         sim_base = float((eb * ta).sum().clamp(-1, 1).item())
         sim_name = float((ei * ta).sum().clamp(-1, 1).item())
-        # also "painting by {artist}" which often aligns better with CLIP
         ta2 = self.text_embed(f"painting by {artist}")
         sim_base2 = float((eb * ta2).sum().clamp(-1, 1).item())
         sim_name2 = float((ei * ta2).sum().clamp(-1, 1).item())
@@ -348,19 +414,50 @@ class TorchMetricModels:
             "clip_artist_pull_rawname": round(sim_name - sim_base, 6),
         }
 
-    @torch.inference_mode()
-    def lpips_distance(self, baseline: np.ndarray, image: np.ndarray) -> float:
-        def to_t(rgb: np.ndarray) -> torch.Tensor:
-            # LPIPS expects [-1,1] NCHW
-            t = torch.from_numpy(rgb).permute(2, 0, 1).float()
-            t = t * 2.0 - 1.0
-            return t.unsqueeze(0).to(self.device)
+    def lpips_tensor(self, rgb: np.ndarray, key: str | None = None) -> torch.Tensor:
+        """Prepare & cache a single 256×144 [-1, 1] CHW tensor on device."""
+        if key and key in self._lpips_cache:
+            return self._lpips_cache[key]
+        if rgb.shape[0] != 144 or rgb.shape[1] != 256:
+            small = cv2.resize(rgb, (256, 144), interpolation=cv2.INTER_AREA)
+        else:
+            small = rgb
+        t = torch.from_numpy(small).permute(2, 0, 1).float() * 2.0 - 1.0
+        t = t.to(self.device)
+        if key:
+            self._lpips_cache[key] = t
+        return t
 
-        # downsample for speed / memory
-        a = cv2.resize(baseline, (256, 144), interpolation=cv2.INTER_AREA)
-        b = cv2.resize(image, (256, 144), interpolation=cv2.INTER_AREA)
-        d = self.lpips_fn(to_t(a), to_t(b))
-        return float(d.item())
+    @torch.inference_mode()
+    def lpips_distance(
+        self,
+        baseline: np.ndarray,
+        image: np.ndarray,
+        *,
+        base_key: str | None = None,
+        image_key: str | None = None,
+    ) -> float:
+        ta = self.lpips_tensor(baseline, base_key).unsqueeze(0)
+        tb = self.lpips_tensor(image, image_key).unsqueeze(0)
+        return float(self.lpips_fn(ta, tb).item())
+
+    @torch.inference_mode()
+    def lpips_batch(
+        self,
+        tensors_a: list[torch.Tensor],
+        tensors_b: list[torch.Tensor],
+        *,
+        batch_size: int = 32,
+    ) -> list[float]:
+        """Compute LPIPS over a list of (CHW, CHW) tensor pairs in GPU batches."""
+        out: list[float] = []
+        n = len(tensors_a)
+        for start in range(0, n, batch_size):
+            ba = torch.stack(tensors_a[start : start + batch_size], dim=0)
+            bb = torch.stack(tensors_b[start : start + batch_size], dim=0)
+            vals = self.lpips_fn(ba, bb).reshape(-1).detach().cpu().tolist()
+            out.extend(float(v) for v in vals)
+        return out
 
 
 def score_extended(
@@ -371,17 +468,26 @@ def score_extended(
     *,
     base_key: str | None = None,
     image_key: str | None = None,
+    feat_base: ImageFeatures | None = None,
+    feat_img: ImageFeatures | None = None,
 ) -> dict[str, float]:
+    if feat_base is None:
+        feat_base = ImageFeatures.compute(baseline)
+    if feat_img is None:
+        feat_img = ImageFeatures.compute(image)
     out: dict[str, float] = {}
-    out.update(region_metrics(baseline, image))
-    out.update(color_distance_metrics(baseline, image))
-    out.update(edge_metrics(baseline, image))
-    out.update(composition_metrics(baseline, image))
+    out.update(region_metrics(baseline, image, feat_base=feat_base, feat_img=feat_img))
+    out.update(color_distance_metrics(baseline, image, feat_base=feat_base, feat_img=feat_img))
+    out.update(edge_metrics(baseline, image, feat_base=feat_base, feat_img=feat_img))
+    out.update(composition_metrics(baseline, image, feat_base=feat_base, feat_img=feat_img))
     if models is not None:
         out.update(
             models.clip_pair_metrics(
                 baseline, image, artist, base_key=base_key, image_key=image_key
             )
         )
-        out["lpips"] = round(models.lpips_distance(baseline, image), 6)
+        out["lpips"] = round(
+            models.lpips_distance(baseline, image, base_key=base_key, image_key=image_key),
+            6,
+        )
     return out

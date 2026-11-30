@@ -3,10 +3,9 @@
 
 from __future__ import annotations
 
+import argparse
 import json
-import re
 import sys
-from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -14,7 +13,19 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import load_settings, project_path, style_dir, style_short
+from common import (
+    STYLE_COLORS,
+    find_artist_image,
+    find_baseline,
+    load_settings,
+    project_path,
+    rel_from_reports,
+    replace_json_assignment,
+    resolve_batch_dir,
+    style_dir,
+    style_short,
+)
+from extra_metrics import rgb_to_hsv
 from publish_site import publish
 
 ROOT = project_path()
@@ -43,30 +54,6 @@ COLOR_STYLES = {
     "Pastoral",
 }
 
-STYLE_COLORS = {
-    "SF color": "var(--accent)",
-    "Fantasy": "var(--blue)",
-    "Fantasy B&W": "var(--purple)",
-    "SF B&W": "var(--green)",
-    "Pulp": "#d4a017",
-    "Dark": "#8b6b9e",
-    "High": "#4ecdc4",
-    "Fairytale": "#ff8fab",
-    "Fairy": "#c3f584",
-    "Dragon": "#e76f51",
-    "Heroic": "#f4a261",
-    "Medieval": "#a98467",
-    "Mythic": "#c77dff",
-    "Abstract": "#ff6b6b",
-    "Figure": "#4d96ff",
-    "Still Life": "#6bcb77",
-    "Color": "#ffd93d",
-    "Technical": "#95a5a6",
-    "Squash": "#ff9f1c",
-    "Character": "#2ec4b6",
-    "Pastoral": "#7cb518",
-}
-
 EXTENDED_KEYS = [
     "lpips",
     "clip_dist",
@@ -89,6 +76,12 @@ EXTENDED_KEYS = [
     "bbox_scale_delta",
 ]
 
+_PALETTE_LEVELS = np.arange(6, dtype=np.int32) * 51
+_PALETTE_GRID = np.stack(
+    np.meshgrid(_PALETTE_LEVELS, _PALETTE_LEVELS, _PALETTE_LEVELS, indexing="ij"),
+    axis=-1,
+).reshape(216, 3)
+
 
 def last_name(artist: str) -> str:
     return artist.split()[-1]
@@ -102,24 +95,6 @@ def load_rgb(path: Path) -> np.ndarray:
     return np.asarray(Image.open(path).convert("RGB"), dtype=np.float32) / 255.0
 
 
-def rgb_to_hsv(rgb: np.ndarray):
-    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
-    mx = np.maximum(np.maximum(r, g), b)
-    mn = np.minimum(np.minimum(r, g), b)
-    diff = mx - mn
-    s = np.where(mx == 0, 0, diff / np.maximum(mx, 1e-8))
-    v = mx
-    h = np.zeros_like(mx)
-    mask = diff > 1e-8
-    idx = (mx == r) & mask
-    h[idx] = ((g[idx] - b[idx]) / diff[idx]) % 6
-    idx = (mx == g) & mask
-    h[idx] = (b[idx] - r[idx]) / diff[idx] + 2
-    idx = (mx == b) & mask
-    h[idx] = (r[idx] - g[idx]) / diff[idx] + 4
-    return h / 6.0, s, v
-
-
 def color_metrics(path: Path) -> dict:
     rgb = load_rgb(path)
     step = max(1, min(rgb.shape[0], rgb.shape[1]) // 256)
@@ -129,12 +104,21 @@ def color_metrics(path: Path) -> dict:
     dh = np.minimum(np.abs(h - warm_center), 1 - np.abs(h - warm_center))
     warmth = float((np.clip(1 - dh / 0.5, 0, 1) * s * v).mean())
     ang = 2 * np.pi * h
-    hue_mean = float((np.arctan2(np.sin(ang).mean(), np.cos(ang).mean()) / (2 * np.pi)) % 1)
-    hue_spread = float(np.sqrt(max(0, 1 - (np.sin(ang).mean() ** 2 + np.cos(ang).mean() ** 2))) * 2)
-    q = (np.clip(small * 255, 0, 255).astype(np.int32) // 51) * 51
-    counts = Counter(map(tuple, q.reshape(-1, 3).tolist()))
-    total = sum(counts.values())
-    palette = [{"rgb": list(t), "frac": c / total} for t, c in counts.most_common(5)]
+    sin_m = float(np.sin(ang).mean())
+    cos_m = float(np.cos(ang).mean())
+    hue_mean = float((np.arctan2(sin_m, cos_m) / (2 * np.pi)) % 1)
+    hue_spread = float(np.sqrt(max(0.0, 1.0 - (sin_m**2 + cos_m**2))) * 2)
+
+    q = np.clip((small * 255.0).astype(np.int32) // 51, 0, 5)
+    bins = q[:, :, 0] * 36 + q[:, :, 1] * 6 + q[:, :, 2]
+    counts = np.bincount(bins.ravel(), minlength=216)
+    total = int(counts.sum()) or 1
+    nz = np.flatnonzero(counts)
+    top_idx = nz[np.argsort(-counts[nz], kind="stable")[:5]]
+    palette = [
+        {"rgb": _PALETTE_GRID[idx].tolist(), "frac": float(counts[idx]) / total}
+        for idx in top_idx
+    ]
     return {
         "meanSaturation": round(float(s.mean()), 4),
         "meanValue": round(float(v.mean()), 4),
@@ -176,57 +160,6 @@ def palette_summary(color: dict, base_color: dict | None) -> dict:
     return out
 
 
-def resolve_batch(style: dict) -> Path:
-    if style.get("existing_export"):
-        return ROOT / style["existing_export"]
-    return style_dir(load_settings(), style["slug"])
-
-
-def rel_from_reports(path: Path) -> str:
-    """HTML lives in reports/; image srcs must be ../exports/..."""
-    rel = path.resolve().relative_to(ROOT.resolve()).as_posix()
-    return f"../{rel}"
-
-
-def find_baseline(batch: Path, style_name: str) -> Path:
-    token = re.sub(r"[^A-Za-z0-9]+", "", style_name)
-    preferred = batch / f"00_baseline__{token}.png"
-    if preferred.exists():
-        return preferred
-    for name in (
-        "02_baselineA__ScienceFictionIllustration.jpg",
-        "00_baseline.jpg",
-        "00_baseline.png",
-    ):
-        p = batch / name
-        if p.exists():
-            return p
-    matches = [
-        p
-        for p in sorted(batch.glob("*baseline*.*"))
-        if p.suffix.lower() in {".jpg", ".jpeg", ".png"}
-    ]
-    if matches:
-        return matches[0]
-    raise FileNotFoundError(batch)
-
-
-def find_artist(batch: Path, i: int, artist: str) -> Path:
-    slug = re.sub(r"[^A-Za-z0-9]+", "", artist)
-    direct = batch / f"{i:02d}_{slug}__name_on.png"
-    if direct.exists():
-        return direct
-    for pat in [f"*_{slug}__name_on.png", f"*_{slug}__name_on.jpg"]:
-        m = sorted(batch.glob(pat))
-        if m:
-            return m[0]
-    for pat in [f"{i:02d}_{slug}*.jpg", f"*{slug}*.jpg"]:
-        m = [p for p in sorted(batch.glob(pat)) if "baseline" not in p.name.lower()]
-        if m:
-            return m[0]
-    raise FileNotFoundError(f"{artist} in {batch}")
-
-
 def camel(key: str) -> str:
     parts = key.split("_")
     return parts[0] + "".join(p.title() for p in parts[1:])
@@ -239,12 +172,18 @@ def build_data() -> dict:
         if ANN_PATH.exists()
         else {"baselines": {}, "records": {}}
     )
+    has_annotations = bool(ann.get("records"))
 
     baselines_meta: dict = {}
+    scores_cache: dict[str, dict] = {}
     for style in settings["styles"]:
+        slug = style["slug"]
         short = style_short(style)
-        batch = resolve_batch(style)
+        batch = resolve_batch_dir(settings, style)
         base_path = find_baseline(batch, style["name"])
+        scores_cache[slug] = json.loads(
+            (style_dir(settings, slug) / "scores.json").read_text()
+        )
         if short in COLOR_STYLES:
             if short in ann.get("baselines", {}) and ann["baselines"][short].get("color"):
                 color = ann["baselines"][short]["color"]
@@ -264,7 +203,7 @@ def build_data() -> dict:
 
     for style in settings["styles"]:
         short = style_short(style)
-        scores = json.loads((style_dir(settings, style["slug"]) / "scores.json").read_text())
+        scores = scores_cache[style["slug"]]
         medians[short] = float(np.median([r["delta"] for r in scores["rows"]]))
         medians_inv[short] = float(np.median([r["inv_ssim"] for r in scores["rows"]]))
         medians_mad[short] = float(np.median([r["mad"] for r in scores["rows"]]))
@@ -273,21 +212,24 @@ def build_data() -> dict:
             if vals:
                 medians_ext[k][short] = float(np.median(vals))
 
+    artist_index = {a: idx for idx, a in enumerate(settings["artists"], start=1)}
     artist_out = {a: [] for a in settings["artists"]}
     records = []
     for style in settings["styles"]:
         slug = style["slug"]
         short = style_short(style)
         full = style["name"]
-        scores = json.loads((style_dir(settings, slug) / "scores.json").read_text())
-        batch = resolve_batch(style)
+        scores = scores_cache[slug]
+        batch = resolve_batch_dir(settings, style)
         base_path = find_baseline(batch, full)
         base_rel = rel_from_reports(base_path)
         base_color = baselines_meta.get(short, {}).get("color")
         for r in scores["rows"]:
             artist = r["artist"]
-            i = settings["artists"].index(artist) + 1
-            img = find_artist(batch, i, artist)
+            i = artist_index[artist]
+            img = find_artist_image(batch, i, artist)
+            if img is None:
+                raise FileNotFoundError(f"{artist} in {batch}")
             rid = record_id(slug, artist)
             delta_from = r["delta"] - medians[short]
             artist_out[artist].append(abs(delta_from))
@@ -356,47 +298,27 @@ def build_data() -> dict:
         "mediansExt": {camel(k): v for k, v in medians_ext.items()},
         "baselinesMeta": baselines_meta,
         "colorStyles": sorted(COLOR_STYLES),
+        "hasAnnotations": has_annotations,
     }
 
 
-def replace_data(html: str, data: dict) -> str:
-    start = html.index("const DATA = ") + len("const DATA = ")
-    depth = 0
-    end = None
-    for j, c in enumerate(html[start:]):
-        if c == "{":
-            depth += 1
-        elif c == "}":
-            depth -= 1
-            if depth == 0:
-                end = start + j + 1
-                break
-    if end is None:
-        raise RuntimeError("DATA block not found")
-    return html[:start] + json.dumps(data, separators=(",", ":")) + html[end:]
-
-
-def replace_style_color(html: str) -> str:
-    sc_start = html.index("const STYLE_COLOR = {")
-    sc_end = html.index("};", sc_start) + 2
-    lines = ["const STYLE_COLOR = {"]
-    for k, v in STYLE_COLORS.items():
-        lines.append(f"  {json.dumps(k)}: {json.dumps(v)},")
-    lines.append("};")
-    return html[:sc_start] + "\n".join(lines) + html[sc_end:]
-
-
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--no-publish",
+        action="store_true",
+        help="Skip automatic docs/reports/ HTML sync.",
+    )
+    args = parser.parse_args()
     data = build_data()
     html = HTML.read_text()
-    html = replace_data(html, data)
-    html = replace_style_color(html)
+    html = replace_json_assignment(html, "const DATA = ", data)
+    html = replace_json_assignment(html, "const STYLE_COLOR = ", STYLE_COLORS)
     HTML.write_text(html)
     print(f"Wrote DATA styles={len(data['styles'])} records={len(data['records'])}")
-    # Keep GitHub Pages tree in lockstep with reports/ (HTML/DATA only).
-    publish(html_only=True, quiet=False)
+    if not args.no_publish:
+        publish(html_only=True, quiet=False)
 
 
 if __name__ == "__main__":
     main()
-

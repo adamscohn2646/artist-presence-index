@@ -8,23 +8,21 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
-import cv2
 import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (
-    artist_filename,
-    baseline_filename,
+    find_artist_image,
+    find_baseline,
     load_settings,
     project_path,
-    slugify_artist,
-    style_dir,
+    rel_from_reports,
+    resolve_batch_dir,
     style_short,
     write_json,
 )
@@ -35,62 +33,12 @@ def load_rgb(path: Path) -> np.ndarray:
     return np.asarray(Image.open(path).convert("RGB"), dtype=np.float32) / 255.0
 
 
-def resolve_batch(settings: dict, style: dict) -> Path:
-    if style.get("existing_export"):
-        return project_path(style["existing_export"])
-    return style_dir(settings, style["slug"])
-
-
-def find_baseline(batch_dir: Path, style_name: str) -> Path:
-    preferred = batch_dir / baseline_filename(style_name)
-    if preferred.exists():
-        return preferred
-    for name in (
-        "02_baselineA__ScienceFictionIllustration.jpg",
-        "00_baseline.jpg",
-        "00_baseline.png",
-    ):
-        p = batch_dir / name
-        if p.exists():
-            return p
-    matches = [
-        p
-        for p in sorted(batch_dir.glob("*baseline*.*"))
-        if p.suffix.lower() in {".jpg", ".jpeg", ".png"}
-    ]
-    if matches:
-        return matches[0]
-    raise FileNotFoundError(f"no baseline in {batch_dir}")
-
-
-def find_artist_image(batch_dir: Path, index: int, artist: str) -> Path:
-    direct = batch_dir / artist_filename(index, artist)
-    if direct.exists():
-        return direct
-    slug = slugify_artist(artist)
-    for pattern in (
-        f"*_{slug}__name_on.png",
-        f"*_{slug}__name_on.jpg",
-        f"*{slug}*name_on*.png",
-        f"*{slug}*name_on*.jpg",
-    ):
-        matches = sorted(batch_dir.glob(pattern))
-        if matches:
-            return matches[0]
-    raise FileNotFoundError(f"{artist} in {batch_dir}")
-
-
-def rel_from_reports(path: Path) -> str:
-    root = project_path()
-    return "../" + path.resolve().relative_to(root.resolve()).as_posix()
-
-
 def mad(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.mean(np.abs(a - b)))
 
 
 def matrix_from_embeds(embeds: np.ndarray) -> list[list[float]]:
-    # embeds: (n, d) L2-normalized → cosine distance
+    # embeds: (n, d) L2-normalized -> cosine distance
     sim = embeds @ embeds.T
     dist = np.clip(1.0 - sim, 0.0, 2.0)
     np.fill_diagonal(dist, 0.0)
@@ -101,37 +49,54 @@ def compute_style(
     settings: dict,
     style: dict,
     models: TorchMetricModels,
+    *,
+    preloaded_rgbs: dict[str, np.ndarray] | None = None,
 ) -> dict:
-    batch = resolve_batch(settings, style)
+    batch = resolve_batch_dir(settings, style)
     artists = settings["artists"]
     nodes = ["Baseline"] + artists
     paths: list[Path] = [find_baseline(batch, style["name"])]
     for i, artist in enumerate(artists, start=1):
-        paths.append(find_artist_image(batch, i, artist))
+        img_path = find_artist_image(batch, i, artist)
+        if img_path is None:
+            raise FileNotFoundError(f"{artist} in {batch}")
+        paths.append(img_path)
 
-    rgbs = [load_rgb(p) for p in paths]
     keys = [str(p.resolve()) for p in paths]
+    rgbs = [
+        preloaded_rgbs[k] if preloaded_rgbs and k in preloaded_rgbs else load_rgb(p)
+        for p, k in zip(paths, keys)
+    ]
 
-    embeds = []
-    for rgb, key in zip(rgbs, keys):
-        e = models.image_embed(rgb, key).detach().cpu().numpy().reshape(-1)
-        embeds.append(e)
+    embeds = [
+        models.image_embed(rgb, key).detach().cpu().numpy().reshape(-1)
+        for rgb, key in zip(rgbs, keys)
+    ]
     embeds_arr = np.stack(embeds, axis=0)
+
+    # Pre-resize and cache LPIPS tensors once per image (no double-resize).
+    lpips_tensors = [models.lpips_tensor(rgb, key) for rgb, key in zip(rgbs, keys)]
 
     n = len(nodes)
     clip = matrix_from_embeds(embeds_arr)
     lpips_m = [[0.0] * n for _ in range(n)]
     mad_m = [[0.0] * n for _ in range(n)]
 
+    pair_idx: list[tuple[int, int]] = []
+    batch_a = []
+    batch_b = []
     for i in range(n):
         for j in range(i + 1, n):
-            # LPIPS on downsampled pair
-            a = cv2.resize(rgbs[i], (256, 144), interpolation=cv2.INTER_AREA)
-            b = cv2.resize(rgbs[j], (256, 144), interpolation=cv2.INTER_AREA)
-            d_lp = models.lpips_distance(a, b)
-            d_mad = mad(rgbs[i], rgbs[j])
-            lpips_m[i][j] = lpips_m[j][i] = round(d_lp, 6)
-            mad_m[i][j] = mad_m[j][i] = round(d_mad, 6)
+            pair_idx.append((i, j))
+            batch_a.append(lpips_tensors[i])
+            batch_b.append(lpips_tensors[j])
+            d_mad = round(mad(rgbs[i], rgbs[j]), 6)
+            mad_m[i][j] = mad_m[j][i] = d_mad
+
+    lpips_vals = models.lpips_batch(batch_a, batch_b)
+    for (i, j), d_lp in zip(pair_idx, lpips_vals):
+        v = round(d_lp, 6)
+        lpips_m[i][j] = lpips_m[j][i] = v
 
     return {
         "slug": style["slug"],
@@ -147,6 +112,63 @@ def compute_style(
     }
 
 
+def run_pairwise(
+    settings: dict,
+    styles: list[dict],
+    models: TorchMetricModels,
+    *,
+    partial: bool = False,
+    preloaded_by_slug: dict[str, dict[str, np.ndarray]] | None = None,
+) -> Path:
+    out = project_path(settings["exports_root"], "pairwise_network.json")
+    existing_by_slug: dict[str, dict] = {}
+    if partial and out.exists():
+        try:
+            existing = json.loads(out.read_text())
+            for blk in existing.get("styles", []):
+                if isinstance(blk, dict) and blk.get("slug"):
+                    existing_by_slug[str(blk["slug"])] = blk
+        except json.JSONDecodeError:
+            existing_by_slug = {}
+
+    for style in styles:
+        slug = style["slug"]
+        print(f"PAIRWISE {slug}…", flush=True)
+        preloaded = preloaded_by_slug.get(slug) if preloaded_by_slug else None
+        block = compute_style(settings, style, models, preloaded_rgbs=preloaded)
+        existing_by_slug[slug] = block
+        m = np.array(block["metrics"]["clip"], dtype=np.float64)
+        iu = np.triu_indices(len(m), k=1)
+        print(
+            f"  mean clip={m[iu].mean():.3f} lpips={np.array(block['metrics']['lpips'])[iu].mean():.3f}",
+            flush=True,
+        )
+
+    ordered_styles: list[dict] = []
+    seen: set[str] = set()
+    for style in settings["styles"]:
+        slug = style["slug"]
+        if slug in existing_by_slug:
+            ordered_styles.append(existing_by_slug[slug])
+            seen.add(slug)
+    for slug, blk in existing_by_slug.items():
+        if slug not in seen:
+            ordered_styles.append(blk)
+
+    payload = {
+        "nodes": ["Baseline"] + settings["artists"],
+        "artists": settings["artists"],
+        "styles": ordered_styles,
+        "note": (
+            "Pairwise distances within each Style among Baseline + name-on images. "
+            "clip = 1-cos CLIP image embeds; lpips = Alex LPIPS; mad = mean abs RGB."
+        ),
+    }
+    write_json(out, payload)
+    print("Wrote", out)
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--style", action="append", dest="styles")
@@ -158,30 +180,7 @@ def main() -> None:
         styles = [s for s in styles if s["slug"] in wanted]
 
     models = TorchMetricModels.load()
-    payload = {
-        "nodes": ["Baseline"] + settings["artists"],
-        "artists": settings["artists"],
-        "styles": [],
-        "note": (
-            "Pairwise distances within each Style among Baseline + name-on images. "
-            "clip = 1-cos CLIP image embeds; lpips = Alex LPIPS; mad = mean abs RGB."
-        ),
-    }
-    for style in styles:
-        print(f"PAIRWISE {style['slug']}…", flush=True)
-        block = compute_style(settings, style, models)
-        payload["styles"].append(block)
-        # quick sanity: mean off-diagonal CLIP
-        m = np.array(block["metrics"]["clip"], dtype=np.float64)
-        iu = np.triu_indices(len(m), k=1)
-        print(
-            f"  mean clip={m[iu].mean():.3f} lpips={np.array(block['metrics']['lpips'])[iu].mean():.3f}",
-            flush=True,
-        )
-
-    out = project_path(settings["exports_root"], "pairwise_network.json")
-    write_json(out, payload)
-    print("Wrote", out)
+    run_pairwise(settings, styles, models, partial=bool(args.styles))
 
 
 if __name__ == "__main__":
