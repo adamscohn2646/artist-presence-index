@@ -266,6 +266,14 @@
       <p class="hint">X = CLIP distance from baseline · Y = artist-pull. Upper-right = big change that also locks onto the artist name.</p>
       <div class="card"><svg class="chart tall" id="clip-scatter"></svg></div>
     </section>
+    <section class="panel-row" data-panel="clip-artist-agg">
+      <div class="panel-head">
+        <h2>CLIP · artist read (mean over selected Styles)</h2>
+        <button type="button" class="panel-hide" data-hide-panel="clip-artist-agg">Hide</button>
+      </div>
+      <p class="hint">One point per artist: mean CLIP distance and mean artist-pull across the Styles currently on. Toggle Style chips to change the read. Click a mark to select that artist’s visible Style pairs.</p>
+      <div class="card"><svg class="chart tall" id="clip-artist-agg"></svg></div>
+    </section>
     <section class="panel-row" data-panel="region-scatter">
       <div class="panel-head">
         <h2>Region split · MAD figure vs ground</h2>
@@ -451,11 +459,28 @@ function sync() {
   document.querySelectorAll("[data-id]").forEach(el => {
     el.classList.toggle("selected", selected.has(el.dataset.id));
   });
+  document.querySelectorAll("[data-artist]").forEach(el => {
+    const artist = el.dataset.artist;
+    const on = [...selected].some(id => {
+      const r = byId(id);
+      return r && r.artist === artist;
+    });
+    el.classList.toggle("selected", on);
+  });
   document.querySelectorAll("#subject-table tr[data-id], #extended-table tr[data-id]").forEach(tr => {
     tr.style.background = selected.has(tr.dataset.id) ? "rgba(240,193,75,.15)" : "";
   });
   document.getElementById("sel-count").textContent = selected.size + " selected";
   renderSelection();
+}
+
+function toggleArtist(artist) {
+  const ids = visibleRecords().filter(r => r.artist === artist).map(r => r.id);
+  if (!ids.length) return;
+  const allOn = ids.every(id => selected.has(id));
+  if (allOn) ids.forEach(id => selected.delete(id));
+  else ids.forEach(id => selected.add(id));
+  sync();
 }
 
 function renderSelection() {
@@ -922,6 +947,7 @@ const PANEL_DEFAULTS = {
   "lpips-heat": true,
   "clip-pull-heat": true,
   "clip-scatter": true,
+  "clip-artist-agg": true,
   "region-scatter": true,
   "hue-heat": false,
   "edge-heat": false,
@@ -943,6 +969,7 @@ const PANEL_META = [
   ["lpips-heat", "LPIPS heatmap"],
   ["clip-pull-heat", "CLIP pull"],
   ["clip-scatter", "CLIP scatter"],
+  ["clip-artist-agg", "CLIP artist read"],
   ["region-scatter", "Region MAD"],
   ["hue-heat", "Hue EMD"],
   ["edge-heat", "Edge MAD"],
@@ -1058,6 +1085,71 @@ function drawXYScatter(svgId, xKey, yKey, xLabel, yLabel, opts) {
   });
 }
 
+function artistClipAggregates() {
+  const groups = d3.group(
+    visibleRecords().filter(r => r.clipDist != null && r.clipArtistPull != null),
+    r => r.artist
+  );
+  const nStyles = visibleStyles().length;
+  return [...groups.entries()].map(([artist, rows]) => {
+    const clipDist = d3.mean(rows, r => r.clipDist);
+    const clipArtistPull = d3.mean(rows, r => r.clipArtistPull);
+    return {
+      artist,
+      last: rows[0].last,
+      n: rows.length,
+      nStyles,
+      clipDist,
+      clipArtistPull,
+    };
+  }).filter(d => d.clipDist != null && d.clipArtistPull != null)
+    .sort((a, b) => a.last.localeCompare(b.last));
+}
+
+function drawArtistClipAggregate() {
+  const svgEl = document.getElementById("clip-artist-agg");
+  if (!svgEl) return;
+  const rows = artistClipAggregates();
+  const svg = d3.select(svgEl);
+  const width = svgEl.clientWidth || 640;
+  const height = svgEl.clientHeight || 320;
+  svg.selectAll("*").remove();
+  svg.attr("viewBox", `0 0 ${width} ${height}`);
+  if (!rows.length) return;
+  const m = { top: 16, right: 20, bottom: 40, left: 52 };
+  let xDomain = d3.extent(rows, d => d.clipDist);
+  let yDomain = d3.extent(rows, d => d.clipArtistPull);
+  const padX = (xDomain[1] - xDomain[0]) * 0.08 || 0.02;
+  const padY = (yDomain[1] - yDomain[0]) * 0.08 || 0.02;
+  xDomain = [xDomain[0] - padX, xDomain[1] + padX];
+  yDomain = [yDomain[0] - padY, yDomain[1] + padY];
+  const x = d3.scaleLinear().domain(xDomain).range([m.left, width - m.right]);
+  const y = d3.scaleLinear().domain(yDomain).range([height - m.bottom, m.top]);
+  const g = svg.append("g");
+  x.ticks(5).forEach(t => g.append("line").attr("class", "grid").attr("x1", x(t)).attr("x2", x(t)).attr("y1", m.top).attr("y2", height - m.bottom));
+  y.ticks(5).forEach(t => g.append("line").attr("class", "grid").attr("x1", m.left).attr("x2", width - m.right).attr("y1", y(t)).attr("y2", y(t)));
+  g.append("g").attr("class", "axis").attr("transform", `translate(0,${height - m.bottom})`).call(d3.axisBottom(x).ticks(5).tickSizeOuter(0)).selectAll("text").attr("fill", "#9aa3b2");
+  g.append("g").attr("class", "axis").attr("transform", `translate(${m.left},0)`).call(d3.axisLeft(y).ticks(5).tickSizeOuter(0)).selectAll("text").attr("fill", "#9aa3b2");
+  g.selectAll(".axis line, .axis path").attr("stroke", "#2a3140");
+  g.append("text").attr("class", "label").attr("x", (m.left + width - m.right) / 2).attr("y", height - 8).attr("text-anchor", "middle")
+    .text(`mean CLIP distance (${rows[0].nStyles} Style${rows[0].nStyles === 1 ? "" : "s"})`);
+  g.append("text").attr("class", "label").attr("transform", `translate(14 ${(m.top + height - m.bottom) / 2}) rotate(-90)`).attr("text-anchor", "middle")
+    .text("mean artist-pull");
+  if (yDomain[0] < 0 && yDomain[1] > 0) {
+    g.append("line").attr("x1", m.left).attr("x2", width - m.right).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", "#4a5568");
+  }
+  rows.forEach(r => {
+    const cx = x(r.clipDist), cy = y(r.clipArtistPull);
+    const title = `${r.artist} · mean CLIPΔ ${nf.format(r.clipDist)} · mean pull ${nfSigned.format(r.clipArtistPull)} · n=${r.n}`;
+    const mark = g.append("circle").attr("class", "mark").attr("data-artist", r.artist)
+      .attr("cx", cx).attr("cy", cy).attr("r", 7)
+      .attr("fill", "var(--accent)")
+      .on("click", (event) => { event.stopPropagation(); toggleArtist(r.artist); });
+    mark.append("title").text(title);
+    g.append("text").attr("class", "label").attr("x", cx + 9).attr("y", cy - 5).text(r.last);
+  });
+}
+
 function drawExtendedTable() {
   const tbody = document.querySelector("#extended-table tbody");
   if (!tbody) return;
@@ -1091,6 +1183,7 @@ function redrawChartsOnly() {
   drawHeatmap("#heatmap-edge", "edgeMapMadFromMed");
   drawHeatmap("#heatmap-compose", "centroidShiftFromMed");
   drawXYScatter("#clip-scatter", "clipDist", "clipArtistPull", "CLIP distance", "artist-pull", { zeroY: true });
+  drawArtistClipAggregate();
   drawXYScatter("#region-scatter", "madFg", "madBg", "MAD figure", "MAD ground", { diagonal: true });
   drawExtendedTable();
   drawSubjectTable();
