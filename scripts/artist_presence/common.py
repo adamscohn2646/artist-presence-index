@@ -79,6 +79,14 @@ DEFAULT_SHORT = {
     "heroic_fantasy_illustration": "Heroic",
     "medieval_fantasy_illustration": "Medieval",
     "mythic_fantasy_illustration": "Mythic",
+    "abstract_painting": "Abstract",
+    "figure_drawing": "Figure",
+    "still_life": "Still Life",
+    "color_study": "Color",
+    "technical_drawing": "Technical",
+    "squash_and_stretch_animation": "Squash",
+    "character_study": "Character",
+    "pastoral_scene": "Pastoral",
 }
 
 

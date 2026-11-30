@@ -97,6 +97,54 @@
       "name": "Mythic Fantasy Illustration",
       "slug": "mythic_fantasy_illustration",
       "generate": false
+    },
+    {
+      "name": "Abstract Painting",
+      "slug": "abstract_painting",
+      "short": "Abstract",
+      "generate": false
+    },
+    {
+      "name": "Figure Drawing",
+      "slug": "figure_drawing",
+      "short": "Figure",
+      "generate": false
+    },
+    {
+      "name": "Still Life",
+      "slug": "still_life",
+      "short": "Still Life",
+      "generate": false
+    },
+    {
+      "name": "Color Study",
+      "slug": "color_study",
+      "short": "Color",
+      "generate": false
+    },
+    {
+      "name": "Technical Drawing",
+      "slug": "technical_drawing",
+      "short": "Technical",
+      "generate": false
+    },
+    {
+      "name": "Squash and Stretch Animation",
+      "slug": "squash_and_stretch_animation",
+      "short": "Squash",
+      "generate": false
+    },
+    {
+      "name": "Character Study",
+      "slug": "character_study",
+      "short": "Character",
+      "generate": false
+    },
+    {
+      "name": "Pastoral Scene",
+      "slug": "pastoral_scene",
+      "short": "Pastoral",
+      "generate": false
     }
   ],
   "exports_root": "exports/ArtistPresenceIndex",
@@ -109,7 +157,8 @@
     "backend": "http \u2014 Draw Things app API Server (Protocol HTTP, port 7860 \u2014 not gRPC). Lock model/LoRA/CFG/Shift/sampler/Seed Mode in the UI; script mirrors curated /options keys and overrides prompt+seed.",
     "prompts": "Exact strings; Title Case Style tags with comma where noted. No trailing period. Baseline = {Style}; name-on = {Style} by {Artist} (protocol v2.0.0).",
     "wave2": "2026-11-29 \u2014 added Powers, Lehr, Freas, Emshwiller, Schoenherr, Remington, Gaughan, Hildebrandt (50s\u201370s paperback / calendar poles).",
-    "protocol_v2": "2026-11-29 \u2014 prompt form bump to {Style} by {Artist}; v1 name-first set archived under _archive_v1_name_first; git tag v1.0.0."
+    "protocol_v2": "2026-11-29 \u2014 prompt form bump to {Style} by {Artist}; v1 name-first set archived under _archive_v1_name_first; git tag v1.0.0.",
+    "studio_styles": "2026-11-29 \u2014 added Abstract Painting, Figure Drawing, Still Life, Color Study, Technical Drawing, Squash and Stretch Animation, Character Study, Pastoral Scene (non-illustration studio/genre probes)."
   },
   "protocol_version": "2.0.0"
 }

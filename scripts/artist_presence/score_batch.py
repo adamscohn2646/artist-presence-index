@@ -255,19 +255,27 @@ def main() -> None:
 
     models = None if args.no_torch else TorchMetricModels.load()
 
-    summary = []
+    summary_path = project_path(settings["exports_root"], "score_summary.json")
+    # Partial --style runs merge into the existing summary so other Styles stay listed.
+    by_slug: dict[str, dict] = {}
+    if args.styles and summary_path.exists():
+        try:
+            for row in json.loads(summary_path.read_text()):
+                if isinstance(row, dict) and row.get("slug"):
+                    by_slug[str(row["slug"])] = row
+        except json.JSONDecodeError:
+            by_slug = {}
+
     for style in styles:
         payload = score_style(settings, style, models)
         top = payload["rows"][0] if payload["rows"] else None
-        summary.append(
-            {
-                "slug": style["slug"],
-                "top": top["artist"] if top else None,
-                "n": len(payload["rows"]),
-                "top_clip_pull": top.get("clip_artist_pull") if top else None,
-                "top_lpips": top.get("lpips") if top else None,
-            }
-        )
+        by_slug[style["slug"]] = {
+            "slug": style["slug"],
+            "top": top["artist"] if top else None,
+            "n": len(payload["rows"]),
+            "top_clip_pull": top.get("clip_artist_pull") if top else None,
+            "top_lpips": top.get("lpips") if top else None,
+        }
         extra = ""
         if top and "lpips" in top:
             extra = (
@@ -283,7 +291,19 @@ def main() -> None:
             )
             + extra
         )
-    write_json(project_path(settings["exports_root"], "score_summary.json"), summary)
+
+    # Stable order = settings roster; append any orphan summary rows last.
+    summary = []
+    seen: set[str] = set()
+    for style in settings["styles"]:
+        slug = style["slug"]
+        if slug in by_slug:
+            summary.append(by_slug[slug])
+            seen.add(slug)
+    for slug, row in by_slug.items():
+        if slug not in seen:
+            summary.append(row)
+    write_json(summary_path, summary)
 
 
 if __name__ == "__main__":

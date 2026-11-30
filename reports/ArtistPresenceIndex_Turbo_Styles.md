@@ -306,6 +306,190 @@
 | 15 | Jeff Easley | 0.350 | 0.228 | 0.118 |
 | 16 | Clyde Caldwell | 0.317 | 0.196 | 0.109 |
 
+## Abstract Painting
+
+**Exports:** `exports/ArtistPresenceIndex/abstract_painting` · baseline `00_baseline__AbstractPainting.png`
+
+| Rank | Artist | Δ | 1−SSIM | MAD |
+|------|--------|-----|--------|-------|
+| 1 | Frank Kelly Freas | 1.000 | 1.004 | 0.267 |
+| 2 | Ed Emshwiller | 0.972 | 0.944 | 0.258 |
+| 3 | Frank Frazetta | 0.767 | 0.713 | 0.205 |
+| 4 | Jack Gaughan | 0.699 | 0.624 | 0.194 |
+| 5 | John Schoenherr | 0.513 | 0.393 | 0.159 |
+| 6 | Chris Foss | 0.450 | 0.362 | 0.134 |
+| 7 | Greg Hildebrandt | 0.439 | 0.349 | 0.132 |
+| 8 | Richard Powers | 0.431 | 0.343 | 0.130 |
+| 9 | Jeff Easley | 0.395 | 0.276 | 0.129 |
+| 10 | David Deitrick | 0.376 | 0.274 | 0.120 |
+| 11 | David Trampier | 0.371 | 0.253 | 0.122 |
+| 12 | Keith Parkinson | 0.371 | 0.267 | 0.118 |
+| 13 | Larry Elmore | 0.370 | 0.261 | 0.120 |
+| 14 | Barbara Remington | 0.345 | 0.219 | 0.118 |
+| 15 | Clyde Caldwell | 0.193 | 0.100 | 0.072 |
+| 16 | Paul Lehr | 0.172 | 0.079 | 0.066 |
+
+## Figure Drawing
+
+**Exports:** `exports/ArtistPresenceIndex/figure_drawing` · baseline `00_baseline__FigureDrawing.png`
+
+| Rank | Artist | Δ | 1−SSIM | MAD |
+|------|--------|-----|--------|-------|
+| 1 | Frank Frazetta | 0.892 | 0.783 | 0.298 |
+| 2 | Clyde Caldwell | 0.811 | 0.788 | 0.208 |
+| 3 | Jeff Easley | 0.786 | 0.713 | 0.215 |
+| 4 | Frank Kelly Freas | 0.744 | 0.791 | 0.174 |
+| 5 | Chris Foss | 0.743 | 0.687 | 0.200 |
+| 6 | Ed Emshwiller | 0.725 | 0.803 | 0.162 |
+| 7 | Larry Elmore | 0.724 | 0.639 | 0.202 |
+| 8 | Richard Powers | 0.708 | 0.759 | 0.164 |
+| 9 | Keith Parkinson | 0.702 | 0.788 | 0.154 |
+| 10 | David Trampier | 0.700 | 0.748 | 0.163 |
+| 11 | Barbara Remington | 0.697 | 0.743 | 0.163 |
+| 12 | John Schoenherr | 0.678 | 0.752 | 0.151 |
+| 13 | Greg Hildebrandt | 0.660 | 0.650 | 0.167 |
+| 14 | David Deitrick | 0.658 | 0.681 | 0.159 |
+| 15 | Paul Lehr | 0.642 | 0.670 | 0.153 |
+| 16 | Jack Gaughan | 0.611 | 0.662 | 0.140 |
+
+## Still Life
+
+**Exports:** `exports/ArtistPresenceIndex/still_life` · baseline `00_baseline__StillLife.png`
+
+| Rank | Artist | Δ | 1−SSIM | MAD |
+|------|--------|-----|--------|-------|
+| 1 | Frank Kelly Freas | 0.550 | 0.498 | 0.151 |
+| 2 | Clyde Caldwell | 0.539 | 0.479 | 0.150 |
+| 3 | Chris Foss | 0.507 | 0.442 | 0.143 |
+| 4 | Ed Emshwiller | 0.499 | 0.451 | 0.137 |
+| 5 | Barbara Remington | 0.492 | 0.439 | 0.136 |
+| 6 | David Trampier | 0.490 | 0.430 | 0.138 |
+| 7 | Paul Lehr | 0.489 | 0.415 | 0.141 |
+| 8 | Richard Powers | 0.474 | 0.419 | 0.132 |
+| 9 | Jeff Easley | 0.469 | 0.429 | 0.127 |
+| 10 | Jack Gaughan | 0.457 | 0.402 | 0.128 |
+| 11 | Frank Frazetta | 0.448 | 0.390 | 0.126 |
+| 12 | Keith Parkinson | 0.438 | 0.357 | 0.130 |
+| 13 | Larry Elmore | 0.431 | 0.377 | 0.121 |
+| 14 | David Deitrick | 0.408 | 0.346 | 0.118 |
+| 15 | John Schoenherr | 0.395 | 0.336 | 0.113 |
+| 16 | Greg Hildebrandt | 0.333 | 0.266 | 0.100 |
+
+## Color Study
+
+**Exports:** `exports/ArtistPresenceIndex/color_study` · baseline `00_baseline__ColorStudy.png`
+
+| Rank | Artist | Δ | 1−SSIM | MAD |
+|------|--------|-----|--------|-------|
+| 1 | Richard Powers | 1.000 | 1.093 | 0.468 |
+| 2 | Paul Lehr | 1.000 | 1.001 | 0.447 |
+| 3 | Clyde Caldwell | 0.984 | 0.968 | 0.455 |
+| 4 | David Trampier | 0.984 | 0.968 | 0.414 |
+| 5 | Ed Emshwiller | 0.976 | 0.953 | 0.411 |
+| 6 | David Deitrick | 0.967 | 0.934 | 0.414 |
+| 7 | Keith Parkinson | 0.961 | 0.923 | 0.419 |
+| 8 | Chris Foss | 0.955 | 0.911 | 0.382 |
+| 9 | Barbara Remington | 0.948 | 0.895 | 0.391 |
+| 10 | Jeff Easley | 0.938 | 0.876 | 0.396 |
+| 11 | Larry Elmore | 0.938 | 0.876 | 0.382 |
+| 12 | Jack Gaughan | 0.935 | 0.870 | 0.386 |
+| 13 | John Schoenherr | 0.930 | 0.861 | 0.380 |
+| 14 | Frank Frazetta | 0.930 | 0.861 | 0.358 |
+| 15 | Frank Kelly Freas | 0.923 | 0.846 | 0.361 |
+| 16 | Greg Hildebrandt | 0.884 | 0.769 | 0.338 |
+
+## Technical Drawing
+
+**Exports:** `exports/ArtistPresenceIndex/technical_drawing` · baseline `00_baseline__TechnicalDrawing.png`
+
+| Rank | Artist | Δ | 1−SSIM | MAD |
+|------|--------|-----|--------|-------|
+| 1 | Frank Frazetta | 0.916 | 0.833 | 0.270 |
+| 2 | Chris Foss | 0.906 | 0.841 | 0.243 |
+| 3 | Greg Hildebrandt | 0.894 | 0.839 | 0.237 |
+| 4 | David Deitrick | 0.854 | 0.844 | 0.216 |
+| 5 | Larry Elmore | 0.834 | 0.799 | 0.217 |
+| 6 | Frank Kelly Freas | 0.833 | 0.846 | 0.205 |
+| 7 | Ed Emshwiller | 0.829 | 0.841 | 0.204 |
+| 8 | John Schoenherr | 0.826 | 0.823 | 0.207 |
+| 9 | Barbara Remington | 0.807 | 0.803 | 0.203 |
+| 10 | Paul Lehr | 0.807 | 0.827 | 0.197 |
+| 11 | Clyde Caldwell | 0.804 | 0.828 | 0.195 |
+| 12 | Jeff Easley | 0.804 | 0.785 | 0.206 |
+| 13 | Richard Powers | 0.792 | 0.827 | 0.189 |
+| 14 | Jack Gaughan | 0.785 | 0.851 | 0.180 |
+| 15 | Keith Parkinson | 0.755 | 0.864 | 0.161 |
+| 16 | David Trampier | 0.741 | 0.833 | 0.162 |
+
+## Squash and Stretch Animation
+
+**Exports:** `exports/ArtistPresenceIndex/squash_and_stretch_animation` · baseline `00_baseline__SquashandStretchAnimation.png`
+
+| Rank | Artist | Δ | 1−SSIM | MAD |
+|------|--------|-----|--------|-------|
+| 1 | Ed Emshwiller | 0.891 | 0.866 | 0.229 |
+| 2 | Chris Foss | 0.856 | 0.818 | 0.223 |
+| 3 | Jack Gaughan | 0.847 | 0.799 | 0.223 |
+| 4 | Frank Frazetta | 0.836 | 0.727 | 0.236 |
+| 5 | Frank Kelly Freas | 0.821 | 0.707 | 0.234 |
+| 6 | Barbara Remington | 0.815 | 0.761 | 0.218 |
+| 7 | Greg Hildebrandt | 0.771 | 0.703 | 0.210 |
+| 8 | Jeff Easley | 0.683 | 0.562 | 0.201 |
+| 9 | Richard Powers | 0.669 | 0.603 | 0.184 |
+| 10 | Clyde Caldwell | 0.662 | 0.568 | 0.189 |
+| 11 | Larry Elmore | 0.628 | 0.528 | 0.182 |
+| 12 | Paul Lehr | 0.619 | 0.500 | 0.184 |
+| 13 | Keith Parkinson | 0.610 | 0.514 | 0.176 |
+| 14 | David Trampier | 0.608 | 0.510 | 0.176 |
+| 15 | John Schoenherr | 0.592 | 0.497 | 0.172 |
+| 16 | David Deitrick | 0.521 | 0.421 | 0.155 |
+
+## Character Study
+
+**Exports:** `exports/ArtistPresenceIndex/character_study` · baseline `00_baseline__CharacterStudy.png`
+
+| Rank | Artist | Δ | 1−SSIM | MAD |
+|------|--------|-----|--------|-------|
+| 1 | Frank Frazetta | 0.841 | 0.681 | 0.356 |
+| 2 | Clyde Caldwell | 0.839 | 0.679 | 0.391 |
+| 3 | Chris Foss | 0.806 | 0.612 | 0.336 |
+| 4 | Frank Kelly Freas | 0.748 | 0.508 | 0.247 |
+| 5 | Keith Parkinson | 0.666 | 0.468 | 0.216 |
+| 6 | Paul Lehr | 0.633 | 0.431 | 0.209 |
+| 7 | Richard Powers | 0.607 | 0.393 | 0.205 |
+| 8 | Jack Gaughan | 0.598 | 0.421 | 0.194 |
+| 9 | Greg Hildebrandt | 0.571 | 0.376 | 0.191 |
+| 10 | Jeff Easley | 0.568 | 0.393 | 0.186 |
+| 11 | Ed Emshwiller | 0.525 | 0.342 | 0.177 |
+| 12 | John Schoenherr | 0.431 | 0.282 | 0.145 |
+| 13 | David Trampier | 0.411 | 0.275 | 0.137 |
+| 14 | Barbara Remington | 0.406 | 0.273 | 0.135 |
+| 15 | David Deitrick | 0.388 | 0.259 | 0.129 |
+| 16 | Larry Elmore | 0.367 | 0.245 | 0.122 |
+
+## Pastoral Scene
+
+**Exports:** `exports/ArtistPresenceIndex/pastoral_scene` · baseline `00_baseline__PastoralScene.png`
+
+| Rank | Artist | Δ | 1−SSIM | MAD |
+|------|--------|-----|--------|-------|
+| 1 | Chris Foss | 0.870 | 0.775 | 0.241 |
+| 2 | Frank Kelly Freas | 0.651 | 0.541 | 0.190 |
+| 3 | Larry Elmore | 0.431 | 0.284 | 0.144 |
+| 4 | Greg Hildebrandt | 0.426 | 0.303 | 0.137 |
+| 5 | Frank Frazetta | 0.390 | 0.259 | 0.130 |
+| 6 | Ed Emshwiller | 0.297 | 0.168 | 0.107 |
+| 7 | Jeff Easley | 0.292 | 0.192 | 0.098 |
+| 8 | Barbara Remington | 0.259 | 0.146 | 0.093 |
+| 9 | Richard Powers | 0.252 | 0.150 | 0.089 |
+| 10 | Jack Gaughan | 0.246 | 0.130 | 0.090 |
+| 11 | David Deitrick | 0.246 | 0.147 | 0.086 |
+| 12 | Paul Lehr | 0.245 | 0.148 | 0.086 |
+| 13 | John Schoenherr | 0.240 | 0.138 | 0.085 |
+| 14 | David Trampier | 0.238 | 0.129 | 0.087 |
+| 15 | Keith Parkinson | 0.199 | 0.099 | 0.074 |
+| 16 | Clyde Caldwell | 0.196 | 0.097 | 0.074 |
+
 ## Cross-Style top knives
 
 | Style | #1 | #2 | #3 | Weakest |
@@ -323,4 +507,12 @@
 | Heroic Fantasy Illustration | Frank Kelly Freas (0.853) | David Trampier (0.779) | Frank Frazetta (0.774) | Jack Gaughan (0.285) |
 | Medieval Fantasy Illustration | Frank Frazetta (0.847) | Frank Kelly Freas (0.770) | David Deitrick (0.767) | Richard Powers (0.686) |
 | Mythic Fantasy Illustration | Frank Kelly Freas (0.956) | Frank Frazetta (0.900) | Larry Elmore (0.879) | Clyde Caldwell (0.317) |
+| Abstract Painting | Frank Kelly Freas (1.000) | Ed Emshwiller (0.972) | Frank Frazetta (0.767) | Paul Lehr (0.172) |
+| Figure Drawing | Frank Frazetta (0.892) | Clyde Caldwell (0.811) | Jeff Easley (0.786) | Jack Gaughan (0.611) |
+| Still Life | Frank Kelly Freas (0.550) | Clyde Caldwell (0.539) | Chris Foss (0.507) | Greg Hildebrandt (0.333) |
+| Color Study | Richard Powers (1.000) | Paul Lehr (1.000) | Clyde Caldwell (0.984) | Greg Hildebrandt (0.884) |
+| Technical Drawing | Frank Frazetta (0.916) | Chris Foss (0.906) | Greg Hildebrandt (0.894) | David Trampier (0.741) |
+| Squash and Stretch Animation | Ed Emshwiller (0.891) | Chris Foss (0.856) | Jack Gaughan (0.847) | David Deitrick (0.521) |
+| Character Study | Frank Frazetta (0.841) | Clyde Caldwell (0.839) | Chris Foss (0.806) | Larry Elmore (0.367) |
+| Pastoral Scene | Chris Foss (0.870) | Frank Kelly Freas (0.651) | Larry Elmore (0.431) | Clyde Caldwell (0.196) |
 

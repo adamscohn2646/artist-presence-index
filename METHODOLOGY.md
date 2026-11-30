@@ -41,7 +41,7 @@ Generation script: `scripts/artist_presence/run_batch.py` — reads live `GET /s
 
 **Artists (16):** Larry Elmore, Keith Parkinson, Jeff Easley, Clyde Caldwell, David Deitrick, Chris Foss, David Trampier, Frank Frazetta, Richard Powers, Paul Lehr, Frank Kelly Freas, Ed Emshwiller, John Schoenherr, Barbara Remington, Jack Gaughan, Greg Hildebrandt.
 
-**Styles:** see `settings.json` (`science_fiction_illustration` … `mythic_fantasy_illustration`). All Style batches live under `exports/ArtistPresenceIndex/{slug}/`.
+**Styles:** see `settings.json` (illustration cuts plus studio probes: Abstract Painting, Figure Drawing, Still Life, Color Study, Technical Drawing, Squash and Stretch Animation, Character Study, Pastoral Scene). All Style batches live under `exports/ArtistPresenceIndex/{slug}/`.
 
 ## Scoring (vs Style baseline)
 

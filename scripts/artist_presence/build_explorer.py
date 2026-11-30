@@ -33,6 +33,14 @@ COLOR_STYLES = {
     "Heroic",
     "Medieval",
     "Mythic",
+    "Abstract",
+    "Figure",
+    "Still Life",
+    "Color",
+    "Technical",
+    "Squash",
+    "Character",
+    "Pastoral",
 }
 
 STYLE_COLORS = {
@@ -49,6 +57,14 @@ STYLE_COLORS = {
     "Heroic": "#f4a261",
     "Medieval": "#a98467",
     "Mythic": "#c77dff",
+    "Abstract": "#ff6b6b",
+    "Figure": "#4d96ff",
+    "Still Life": "#6bcb77",
+    "Color": "#ffd93d",
+    "Technical": "#95a5a6",
+    "Squash": "#ff9f1c",
+    "Character": "#2ec4b6",
+    "Pastoral": "#7cb518",
 }
 
 EXTENDED_KEYS = [
