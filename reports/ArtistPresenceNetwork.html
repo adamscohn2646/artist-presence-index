@@ -130,20 +130,37 @@
   .empty { color: var(--muted); font-size: 12px; padding: 16px 8px; text-align: center; }
 
   .metrics {
-    display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;
+    display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 0;
+    vertical-align: middle;
   }
   .metric-pill {
     font-size: 10px; padding: 2px 7px; border-radius: 999px;
     border: 1px solid var(--border); color: var(--muted); background: #12151c;
+    white-space: nowrap;
   }
   .metric-pill strong { color: var(--text); font-weight: 600; }
   .metric-pill.sort-key {
     border-color: var(--select); color: var(--select);
   }
   .metric-pill.sort-key strong { color: var(--select); }
+  .pair header .metrics { display: flex; margin-top: 4px; }
   .pair header span { display: block; }
-  .nb-list { margin: 0; padding: 0; list-style: none; }
-  .nb-list > li { margin: 0 0 10px; }
+  .nb-list {
+    margin: 8px 0; padding: 0; list-style: none;
+    font-size: 12px;
+  }
+  .nb-list > li {
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
+    margin: 0 0 4px; min-width: 0;
+  }
+  .nb-list .nb-rank {
+    flex: 0 0 1.6em; color: var(--muted); text-align: right;
+  }
+  .nb-list .nb-name {
+    flex: 0 1 auto; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .nb-list .metrics { flex: 0 0 auto; margin-left: auto; }
   .meta { color: var(--muted); font-size: 11px; margin-top: 8px; }
   .axis text { fill: var(--muted); font-size: 10px; }
   .axis line, .axis path { stroke: var(--border); }
@@ -332,11 +349,9 @@ function tripleAt(mats, i, j) {
 }
 
 function formatTriple(t) {
-  return `<div class="metrics">
-    <span class="metric-pill">CLIP <strong>${nf.format(t.clip)}</strong></span>
-    <span class="metric-pill">LPIPS <strong>${nf.format(t.lpips)}</strong></span>
-    <span class="metric-pill">MAD <strong>${nf.format(t.mad)}</strong></span>
-  </div>`;
+  const pill = (key, label, val) =>
+    `<span class="metric-pill${sortMetric === key ? " sort-key" : ""}">${label} <strong>${nf.format(val)}</strong></span>`;
+  return `<div class="metrics">${pill("clip", "CLIP", t.clip)}${pill("lpips", "LPIPS", t.lpips)}${pill("mad", "MAD", t.mad)}</div>`;
 }
 
 function currentView() {
@@ -677,8 +692,10 @@ function showNode(view, nodeId) {
   const host = document.getElementById("detail");
   const rows = neighborRows(view, nodeId);
   let html = `<div class="meta"><strong>${nodeId}</strong><br/>Nearest neighbors (ranked by ${sortMetric.toUpperCase()})</div>`;
-  html += `<ol style="padding-left:18px;margin:8px 0;font-size:12px">` +
-    rows.map(r => `<li>${r.name}${formatTriple(r.triple)}</li>`).join("") + `</ol>`;
+  html += `<ol class="nb-list">` +
+    rows.map((r, idx) =>
+      `<li><span class="nb-rank">${idx + 1}.</span><span class="nb-name">${r.name}</span>${formatTriple(r.triple)}</li>`
+    ).join("") + `</ol>`;
 
   html += `<div class="meta">Image pairs (same order${view.galleries.length > 1 ? " · each selected Style" : ""})</div>`;
   html += rows.map((r, idx) =>
