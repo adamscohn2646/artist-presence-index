@@ -2,10 +2,9 @@
 
 Measure how much an artist **name** changes a Style render under a **locked** Krea Turbo stack (same seed, Draw Things HTTP API). Protocol **v2.0.0** uses `{Style} by {Artist}` (v1 name-first is archived / tagged `v1.0.0`).
 
-- **Explorer:** [`reports/ArtistPresenceExplorer.html`](reports/ArtistPresenceExplorer.html)
-- **Style network (CLIP / LPIPS / MAD):** [`reports/ArtistPresenceNetwork.html`](reports/ArtistPresenceNetwork.html)
-- **Methodology lock:** [`METHODOLOGY.md`](METHODOLOGY.md)
-- **Process notes:** [`scripts/artist_presence/PROCESS.md`](scripts/artist_presence/PROCESS.md)
+**Live site (rendered HTML):** [Hub](https://adamscohn2646.github.io/artist-presence-index/) · [Explorer](https://adamscohn2646.github.io/artist-presence-index/reports/ArtistPresenceExplorer.html) · [Style network](https://adamscohn2646.github.io/artist-presence-index/reports/ArtistPresenceNetwork.html)
+
+Repo docs (open as files, not a live page): [`METHODOLOGY.md`](METHODOLOGY.md) · [`scripts/artist_presence/PROCESS.md`](scripts/artist_presence/PROCESS.md) · local HTML under [`reports/`](reports/)
 
 ## Quick start (reproduce scores & HTML)
 
