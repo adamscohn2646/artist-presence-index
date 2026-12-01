@@ -2,147 +2,147 @@
   {
     "slug": "science_fiction_illustration",
     "top": "Frank Kelly Freas",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.046934,
     "top_lpips": 0.537414
   },
   {
     "slug": "fantasy_illustration",
     "top": "Frank Frazetta",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.081711,
     "top_lpips": 0.550231
   },
   {
     "slug": "fantasy_illustration_bw_line_art",
     "top": "David Deitrick",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.061084,
     "top_lpips": 0.587021
   },
   {
     "slug": "science_fiction_illustration_bw_line_art",
     "top": "Keith Parkinson",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.036263,
     "top_lpips": 0.577638
   },
   {
     "slug": "pulp_fantasy_illustration",
     "top": "Frank Kelly Freas",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.033385,
     "top_lpips": 0.531877
   },
   {
     "slug": "dark_fantasy_illustration",
     "top": "Frank Frazetta",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.049316,
     "top_lpips": 0.42311
   },
   {
     "slug": "high_fantasy_illustration",
     "top": "Frank Frazetta",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.036007,
     "top_lpips": 0.539231
   },
   {
     "slug": "fairytale_fantasy_illustration",
     "top": "Frank Frazetta",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.09277,
     "top_lpips": 0.597743
   },
   {
     "slug": "fairy_fantasy_illustration",
     "top": "Frank Frazetta",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.114977,
     "top_lpips": 0.442657
   },
   {
     "slug": "dragon_fantasy_illustration",
     "top": "Clyde Caldwell",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": -0.003876,
     "top_lpips": 0.576121
   },
   {
     "slug": "heroic_fantasy_illustration",
     "top": "Frank Kelly Freas",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.051727,
     "top_lpips": 0.508215
   },
   {
     "slug": "medieval_fantasy_illustration",
     "top": "Frank Frazetta",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.055539,
     "top_lpips": 0.608403
   },
   {
     "slug": "mythic_fantasy_illustration",
     "top": "Frank Kelly Freas",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.032563,
     "top_lpips": 0.56454
   },
   {
     "slug": "abstract_painting",
     "top": "Frank Kelly Freas",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.002959,
     "top_lpips": 0.552046
   },
   {
     "slug": "figure_drawing",
     "top": "Frank Frazetta",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.12473,
     "top_lpips": 0.576404
   },
   {
     "slug": "still_life",
-    "top": "Frank Kelly Freas",
-    "n": 16,
-    "top_clip_pull": 0.02913,
-    "top_lpips": 0.392832
+    "top": "Gino D'Achille",
+    "n": 20,
+    "top_clip_pull": -0.00606,
+    "top_lpips": 0.440589
   },
   {
     "slug": "color_study",
-    "top": "Richard Powers",
-    "n": 16,
-    "top_clip_pull": -0.005621,
-    "top_lpips": 0.600277
+    "top": "John Berkeley",
+    "n": 20,
+    "top_clip_pull": 0.043721,
+    "top_lpips": 0.609668
   },
   {
     "slug": "technical_drawing",
     "top": "Frank Frazetta",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.083382,
     "top_lpips": 0.713778
   },
   {
     "slug": "squash_and_stretch_animation",
     "top": "Ed Emshwiller",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.092002,
     "top_lpips": 0.541661
   },
   {
     "slug": "character_study",
     "top": "Frank Frazetta",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.165278,
     "top_lpips": 0.612002
   },
   {
     "slug": "pastoral_scene",
     "top": "Chris Foss",
-    "n": 16,
+    "n": 20,
     "top_clip_pull": 0.044514,
     "top_lpips": 0.595565
   }

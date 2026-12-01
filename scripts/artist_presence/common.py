@@ -172,6 +172,10 @@ ARTIST_COLORS: dict[str, str] = {
     "Barbara Remington": "#ff8fab",
     "Jack Gaughan": "#2ec4b6",
     "Greg Hildebrandt": "#6bcb77",
+    "Rick Guidice": "#ff7f50",
+    "Don Davis": "#20b2aa",
+    "Gino D'Achille": "#da70d6",
+    "John Berkeley": "#cd853f",
 }
 
 

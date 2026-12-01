@@ -39,7 +39,7 @@ Generation script: `scripts/artist_presence/run_batch.py` — reads live `GET /s
 
 ## Roster (v2.0.0)
 
-**Artists (16):** Larry Elmore, Keith Parkinson, Jeff Easley, Clyde Caldwell, David Deitrick, Chris Foss, David Trampier, Frank Frazetta, Richard Powers, Paul Lehr, Frank Kelly Freas, Ed Emshwiller, John Schoenherr, Barbara Remington, Jack Gaughan, Greg Hildebrandt.
+**Artists (20):** Larry Elmore, Keith Parkinson, Jeff Easley, Clyde Caldwell, David Deitrick, Chris Foss, David Trampier, Frank Frazetta, Richard Powers, Paul Lehr, Frank Kelly Freas, Ed Emshwiller, John Schoenherr, Barbara Remington, Jack Gaughan, Greg Hildebrandt, Rick Guidice, Don Davis, Gino D'Achille, John Berkeley.
 
 **Styles:** see `settings.json` (illustration cuts plus studio probes: Abstract Painting, Figure Drawing, Still Life, Color Study, Technical Drawing, Squash and Stretch Animation, Character Study, Pastoral Scene). All Style batches live under `exports/ArtistPresenceIndex/{slug}/`.
 

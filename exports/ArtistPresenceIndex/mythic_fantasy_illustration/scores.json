@@ -305,6 +305,42 @@
       "rank": 8
     },
     {
+      "artist": "Rick Guidice",
+      "file": "17_RickGuidice__name_on.png",
+      "missing": false,
+      "ssim": 0.510649,
+      "inv_ssim": 0.489351,
+      "mad": 0.181358,
+      "delta": 0.607391,
+      "mad_fg": 0.230859,
+      "mad_bg": 0.122146,
+      "mad_fg_bg_ratio": 1.89,
+      "inv_ssim_fg": 0.684375,
+      "inv_ssim_bg": 0.257551,
+      "fg_frac_base": 0.4481,
+      "fg_frac_name": 0.4499,
+      "hue_emd": 0.018169,
+      "palette_dist": 0.0,
+      "edge_density_base": 0.256978,
+      "edge_density_name": 0.243022,
+      "edge_density_delta": -0.013957,
+      "edge_energy_delta": 0.002422,
+      "edge_map_mad": 0.164473,
+      "centroid_shift": 0.012048,
+      "fg_area_delta": 0.00185,
+      "bbox_scale_base": 0.916375,
+      "bbox_scale_name": 0.921249,
+      "bbox_scale_delta": 0.004874,
+      "clip_dist": 0.159589,
+      "clip_cos": 0.840411,
+      "clip_artist_sim_base": 0.145699,
+      "clip_artist_sim_name": 0.148391,
+      "clip_artist_pull": 0.002692,
+      "clip_artist_pull_rawname": 0.004208,
+      "lpips": 0.405808,
+      "rank": 9
+    },
+    {
       "artist": "David Trampier",
       "file": "07_DavidTrampier__name_on.png",
       "missing": false,
@@ -338,7 +374,7 @@
       "clip_artist_pull": 0.005665,
       "clip_artist_pull_rawname": 0.028395,
       "lpips": 0.413887,
-      "rank": 9
+      "rank": 10
     },
     {
       "artist": "Keith Parkinson",
@@ -374,7 +410,7 @@
       "clip_artist_pull": 0.006286,
       "clip_artist_pull_rawname": 0.015423,
       "lpips": 0.342131,
-      "rank": 10
+      "rank": 11
     },
     {
       "artist": "Paul Lehr",
@@ -410,7 +446,7 @@
       "clip_artist_pull": -0.032599,
       "clip_artist_pull_rawname": 0.01514,
       "lpips": 0.357517,
-      "rank": 11
+      "rank": 12
     },
     {
       "artist": "Jack Gaughan",
@@ -446,7 +482,7 @@
       "clip_artist_pull": -0.007205,
       "clip_artist_pull_rawname": -0.010129,
       "lpips": 0.353892,
-      "rank": 12
+      "rank": 13
     },
     {
       "artist": "John Schoenherr",
@@ -482,7 +518,43 @@
       "clip_artist_pull": -0.003091,
       "clip_artist_pull_rawname": 0.006543,
       "lpips": 0.345531,
-      "rank": 13
+      "rank": 14
+    },
+    {
+      "artist": "Don Davis",
+      "file": "18_DonDavis__name_on.png",
+      "missing": false,
+      "ssim": 0.759666,
+      "inv_ssim": 0.240334,
+      "mad": 0.116615,
+      "delta": 0.353396,
+      "mad_fg": 0.155213,
+      "mad_bg": 0.073015,
+      "mad_fg_bg_ratio": 2.1258,
+      "inv_ssim_fg": 0.346549,
+      "inv_ssim_bg": 0.128179,
+      "fg_frac_base": 0.4481,
+      "fg_frac_name": 0.4493,
+      "hue_emd": 0.028952,
+      "palette_dist": 0.056569,
+      "edge_density_base": 0.254459,
+      "edge_density_name": 0.245541,
+      "edge_density_delta": -0.008918,
+      "edge_energy_delta": 0.00508,
+      "edge_map_mad": 0.150644,
+      "centroid_shift": 0.019269,
+      "fg_area_delta": 0.001221,
+      "bbox_scale_base": 0.916375,
+      "bbox_scale_name": 0.943671,
+      "bbox_scale_delta": 0.027296,
+      "clip_dist": 0.050285,
+      "clip_cos": 0.949715,
+      "clip_artist_sim_base": 0.195542,
+      "clip_artist_sim_name": 0.196127,
+      "clip_artist_pull": 0.000585,
+      "clip_artist_pull_rawname": 0.000816,
+      "lpips": 0.286155,
+      "rank": 15
     },
     {
       "artist": "David Deitrick",
@@ -518,7 +590,7 @@
       "clip_artist_pull": 0.003185,
       "clip_artist_pull_rawname": 0.004785,
       "lpips": 0.283257,
-      "rank": 14
+      "rank": 16
     },
     {
       "artist": "Jeff Easley",
@@ -554,7 +626,79 @@
       "clip_artist_pull": 0.007738,
       "clip_artist_pull_rawname": 0.012019,
       "lpips": 0.328492,
-      "rank": 15
+      "rank": 17
+    },
+    {
+      "artist": "Gino D'Achille",
+      "file": "19_GinoDAchille__name_on.png",
+      "missing": false,
+      "ssim": 0.799076,
+      "inv_ssim": 0.200924,
+      "mad": 0.114616,
+      "delta": 0.329693,
+      "mad_fg": 0.144023,
+      "mad_bg": 0.080909,
+      "mad_fg_bg_ratio": 1.7801,
+      "inv_ssim_fg": 0.283733,
+      "inv_ssim_bg": 0.10565,
+      "fg_frac_base": 0.4481,
+      "fg_frac_name": 0.4489,
+      "hue_emd": 0.05278,
+      "palette_dist": 0.046188,
+      "edge_density_base": 0.254995,
+      "edge_density_name": 0.245005,
+      "edge_density_delta": -0.009989,
+      "edge_energy_delta": -0.00286,
+      "edge_map_mad": 0.141734,
+      "centroid_shift": 0.033965,
+      "fg_area_delta": 0.000778,
+      "bbox_scale_base": 0.916375,
+      "bbox_scale_name": 0.864081,
+      "bbox_scale_delta": -0.052294,
+      "clip_dist": 0.093315,
+      "clip_cos": 0.906685,
+      "clip_artist_sim_base": 0.217194,
+      "clip_artist_sim_name": 0.230966,
+      "clip_artist_pull": 0.013771,
+      "clip_artist_pull_rawname": 0.013922,
+      "lpips": 0.319114,
+      "rank": 18
+    },
+    {
+      "artist": "John Berkeley",
+      "file": "20_JohnBerkeley__name_on.png",
+      "missing": false,
+      "ssim": 0.793549,
+      "inv_ssim": 0.206451,
+      "mad": 0.113168,
+      "delta": 0.329561,
+      "mad_fg": 0.144139,
+      "mad_bg": 0.077335,
+      "mad_fg_bg_ratio": 1.8638,
+      "inv_ssim_fg": 0.289808,
+      "inv_ssim_bg": 0.114132,
+      "fg_frac_base": 0.4481,
+      "fg_frac_name": 0.4502,
+      "hue_emd": 0.055927,
+      "palette_dist": 0.056569,
+      "edge_density_base": 0.258864,
+      "edge_density_name": 0.241136,
+      "edge_density_delta": -0.017727,
+      "edge_energy_delta": -0.00325,
+      "edge_map_mad": 0.145453,
+      "centroid_shift": 0.044224,
+      "fg_area_delta": 0.002153,
+      "bbox_scale_base": 0.916375,
+      "bbox_scale_name": 0.944646,
+      "bbox_scale_delta": 0.028271,
+      "clip_dist": 0.137773,
+      "clip_cos": 0.862227,
+      "clip_artist_sim_base": 0.193963,
+      "clip_artist_sim_name": 0.204218,
+      "clip_artist_pull": 0.010255,
+      "clip_artist_pull_rawname": 0.037566,
+      "lpips": 0.321691,
+      "rank": 19
     },
     {
       "artist": "Clyde Caldwell",
@@ -590,7 +734,7 @@
       "clip_artist_pull": -0.011056,
       "clip_artist_pull_rawname": -0.015772,
       "lpips": 0.294682,
-      "rank": 16
+      "rank": 20
     }
   ]
 }

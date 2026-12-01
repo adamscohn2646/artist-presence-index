@@ -197,6 +197,42 @@
       "rank": 5
     },
     {
+      "artist": "Don Davis",
+      "file": "18_DonDavis__name_on.png",
+      "missing": false,
+      "ssim": 0.57067,
+      "inv_ssim": 0.42933,
+      "mad": 0.21422,
+      "delta": 0.643105,
+      "mad_fg": 0.26019,
+      "mad_bg": 0.164537,
+      "mad_fg_bg_ratio": 1.5813,
+      "inv_ssim_fg": 0.536293,
+      "inv_ssim_bg": 0.439936,
+      "fg_frac_base": 0.4475,
+      "fg_frac_name": 0.4481,
+      "hue_emd": 0.050964,
+      "palette_dist": 0.1243,
+      "edge_density_base": 0.212034,
+      "edge_density_name": 0.28795,
+      "edge_density_delta": 0.075916,
+      "edge_energy_delta": 0.007749,
+      "edge_map_mad": 0.206257,
+      "centroid_shift": 0.046709,
+      "fg_area_delta": 0.000697,
+      "bbox_scale_base": 0.735769,
+      "bbox_scale_name": 0.892003,
+      "bbox_scale_delta": 0.156235,
+      "clip_dist": 0.147306,
+      "clip_cos": 0.852694,
+      "clip_artist_sim_base": 0.14228,
+      "clip_artist_sim_name": 0.122266,
+      "clip_artist_pull": -0.020015,
+      "clip_artist_pull_rawname": -0.022608,
+      "lpips": 0.338738,
+      "rank": 6
+    },
+    {
       "artist": "Paul Lehr",
       "file": "10_PaulLehr__name_on.png",
       "missing": false,
@@ -230,7 +266,7 @@
       "clip_artist_pull": -0.00699,
       "clip_artist_pull_rawname": -0.003099,
       "lpips": 0.325229,
-      "rank": 6
+      "rank": 7
     },
     {
       "artist": "Richard Powers",
@@ -266,7 +302,7 @@
       "clip_artist_pull": 0.059193,
       "clip_artist_pull_rawname": 0.044224,
       "lpips": 0.375675,
-      "rank": 7
+      "rank": 8
     },
     {
       "artist": "Jack Gaughan",
@@ -302,7 +338,7 @@
       "clip_artist_pull": 0.015055,
       "clip_artist_pull_rawname": 0.007583,
       "lpips": 0.337358,
-      "rank": 8
+      "rank": 9
     },
     {
       "artist": "Greg Hildebrandt",
@@ -338,7 +374,7 @@
       "clip_artist_pull": 0.113587,
       "clip_artist_pull_rawname": 0.077912,
       "lpips": 0.405543,
-      "rank": 9
+      "rank": 10
     },
     {
       "artist": "Jeff Easley",
@@ -374,7 +410,7 @@
       "clip_artist_pull": 0.003131,
       "clip_artist_pull_rawname": -0.024442,
       "lpips": 0.298483,
-      "rank": 10
+      "rank": 11
     },
     {
       "artist": "Ed Emshwiller",
@@ -410,7 +446,79 @@
       "clip_artist_pull": 0.145497,
       "clip_artist_pull_rawname": 0.131831,
       "lpips": 0.422992,
-      "rank": 11
+      "rank": 12
+    },
+    {
+      "artist": "John Berkeley",
+      "file": "20_JohnBerkeley__name_on.png",
+      "missing": false,
+      "ssim": 0.695633,
+      "inv_ssim": 0.304367,
+      "mad": 0.16569,
+      "delta": 0.483565,
+      "mad_fg": 0.246808,
+      "mad_bg": 0.075474,
+      "mad_fg_bg_ratio": 3.2701,
+      "inv_ssim_fg": 0.518148,
+      "inv_ssim_bg": 0.232384,
+      "fg_frac_base": 0.4475,
+      "fg_frac_name": 0.4463,
+      "hue_emd": 0.061118,
+      "palette_dist": 0.121888,
+      "edge_density_base": 0.197447,
+      "edge_density_name": 0.302553,
+      "edge_density_delta": 0.105106,
+      "edge_energy_delta": -0.014586,
+      "edge_map_mad": 0.1867,
+      "centroid_shift": 0.037602,
+      "fg_area_delta": -0.001114,
+      "bbox_scale_base": 0.735769,
+      "bbox_scale_name": 0.829559,
+      "bbox_scale_delta": 0.093791,
+      "clip_dist": 0.424333,
+      "clip_cos": 0.575667,
+      "clip_artist_sim_base": 0.150786,
+      "clip_artist_sim_name": 0.225933,
+      "clip_artist_pull": 0.075147,
+      "clip_artist_pull_rawname": 0.032192,
+      "lpips": 0.305512,
+      "rank": 13
+    },
+    {
+      "artist": "Gino D'Achille",
+      "file": "19_GinoDAchille__name_on.png",
+      "missing": false,
+      "ssim": 0.682806,
+      "inv_ssim": 0.317194,
+      "mad": 0.159112,
+      "delta": 0.47682,
+      "mad_fg": 0.245669,
+      "mad_bg": 0.067869,
+      "mad_fg_bg_ratio": 3.6197,
+      "inv_ssim_fg": 0.578782,
+      "inv_ssim_bg": 0.192083,
+      "fg_frac_base": 0.4475,
+      "fg_frac_name": 0.4463,
+      "hue_emd": 0.041274,
+      "palette_dist": 0.03266,
+      "edge_density_base": 0.184228,
+      "edge_density_name": 0.315772,
+      "edge_density_delta": 0.131544,
+      "edge_energy_delta": -0.00029,
+      "edge_map_mad": 0.193225,
+      "centroid_shift": 0.026403,
+      "fg_area_delta": -0.001182,
+      "bbox_scale_base": 0.735769,
+      "bbox_scale_name": 0.812658,
+      "bbox_scale_delta": 0.076889,
+      "clip_dist": 0.414755,
+      "clip_cos": 0.585245,
+      "clip_artist_sim_base": 0.174576,
+      "clip_artist_sim_name": 0.209288,
+      "clip_artist_pull": 0.034712,
+      "clip_artist_pull_rawname": -0.013361,
+      "lpips": 0.326699,
+      "rank": 14
     },
     {
       "artist": "John Schoenherr",
@@ -446,7 +554,7 @@
       "clip_artist_pull": 0.035523,
       "clip_artist_pull_rawname": 0.029899,
       "lpips": 0.267903,
-      "rank": 12
+      "rank": 15
     },
     {
       "artist": "David Trampier",
@@ -482,7 +590,7 @@
       "clip_artist_pull": 0.015203,
       "clip_artist_pull_rawname": -0.011733,
       "lpips": 0.289707,
-      "rank": 13
+      "rank": 16
     },
     {
       "artist": "Barbara Remington",
@@ -518,7 +626,7 @@
       "clip_artist_pull": 0.033052,
       "clip_artist_pull_rawname": 0.01208,
       "lpips": 0.23598,
-      "rank": 14
+      "rank": 17
     },
     {
       "artist": "David Deitrick",
@@ -554,7 +662,7 @@
       "clip_artist_pull": -0.008213,
       "clip_artist_pull_rawname": -0.015402,
       "lpips": 0.232041,
-      "rank": 15
+      "rank": 18
     },
     {
       "artist": "Larry Elmore",
@@ -590,7 +698,43 @@
       "clip_artist_pull": 0.018456,
       "clip_artist_pull_rawname": 0.012473,
       "lpips": 0.245191,
-      "rank": 16
+      "rank": 19
+    },
+    {
+      "artist": "Rick Guidice",
+      "file": "17_RickGuidice__name_on.png",
+      "missing": false,
+      "ssim": 0.765916,
+      "inv_ssim": 0.234084,
+      "mad": 0.120792,
+      "delta": 0.358627,
+      "mad_fg": 0.206412,
+      "mad_bg": 0.034058,
+      "mad_fg_bg_ratio": 6.0606,
+      "inv_ssim_fg": 0.485715,
+      "inv_ssim_bg": 0.08771,
+      "fg_frac_base": 0.4475,
+      "fg_frac_name": 0.4471,
+      "hue_emd": 0.030963,
+      "palette_dist": 0.102757,
+      "edge_density_base": 0.209212,
+      "edge_density_name": 0.290763,
+      "edge_density_delta": 0.081551,
+      "edge_energy_delta": 0.016508,
+      "edge_map_mad": 0.202669,
+      "centroid_shift": 0.018379,
+      "fg_area_delta": -0.000314,
+      "bbox_scale_base": 0.735769,
+      "bbox_scale_name": 0.795631,
+      "bbox_scale_delta": 0.059862,
+      "clip_dist": 0.145197,
+      "clip_cos": 0.854803,
+      "clip_artist_sim_base": 0.110577,
+      "clip_artist_sim_name": 0.123328,
+      "clip_artist_pull": 0.012751,
+      "clip_artist_pull_rawname": 0.003177,
+      "lpips": 0.212812,
+      "rank": 20
     }
   ]
 }

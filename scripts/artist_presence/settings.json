@@ -29,7 +29,11 @@
     "John Schoenherr",
     "Barbara Remington",
     "Jack Gaughan",
-    "Greg Hildebrandt"
+    "Greg Hildebrandt",
+    "Rick Guidice",
+    "Don Davis",
+    "Gino D'Achille",
+    "John Berkeley"
   ],
   "styles": [
     {
@@ -158,7 +162,8 @@
     "prompts": "Exact strings; Title Case Style tags with comma where noted. No trailing period. Baseline = {Style}; name-on = {Style} by {Artist} (protocol v2.0.0).",
     "wave2": "2026-11-29 \u2014 added Powers, Lehr, Freas, Emshwiller, Schoenherr, Remington, Gaughan, Hildebrandt (50s\u201370s paperback / calendar poles).",
     "protocol_v2": "2026-11-29 \u2014 prompt form bump to {Style} by {Artist}; v1 name-first set archived under _archive_v1_name_first; git tag v1.0.0.",
-    "studio_styles": "2026-11-29 \u2014 added Abstract Painting, Figure Drawing, Still Life, Color Study, Technical Drawing, Squash and Stretch Animation, Character Study, Pastoral Scene (non-illustration studio/genre probes)."
+    "studio_styles": "2026-11-29 \u2014 added Abstract Painting, Figure Drawing, Still Life, Color Study, Technical Drawing, Squash and Stretch Animation, Character Study, Pastoral Scene (non-illustration studio/genre probes).",
+    "wave3": "2026-11-30 \u2014 added Rick Guidice, Don Davis, Gino D'Achille, John Berkeley."
   },
   "protocol_version": "2.0.0"
 }
